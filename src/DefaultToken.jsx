@@ -1,23 +1,36 @@
 import React from "react";
-// Neutral placeholder for tokens with no uploaded image. Deliberately NOT the KForge mark —
-// a soft, muted disc so it reads as "no image set" without borrowing brand identity.
+
+// Default for tokens with no uploaded image: a muted greenish-blue forge glyph
+// (anvil + spark), on-brand for KForge without being the logo. Subtle per-token
+// hue drift within the jade/teal range keeps them distinct but cohesive.
 export default function DefaultToken({ size = 72, seed = "" }) {
-  // subtle hue variation per token so they're not identical, but all muted/neutral
-  let h = 160;
-  for (let i = 0; i < seed.length; i++) h = (h + seed.charCodeAt(i) * 7) % 360;
-  const g1 = `hsl(${h}, 12%, 26%)`, g2 = `hsl(${h}, 14%, 16%)`;
-  const ring = `hsl(${h}, 16%, 34%)`;
-  const gid = `dt_${Math.abs(h)}`;
+  let n = 0;
+  for (let i = 0; i < seed.length; i++) n = (n * 31 + seed.charCodeAt(i)) & 0xffff;
+  const h = 155 + (n % 30); // 155..184 (teal->jade band)
+  const face = `hsl(${h}, 22%, 16%)`;
+  const faceDeep = `hsl(${h}, 26%, 11%)`;
+  const metal = `hsl(${h}, 45%, 52%)`;
+  const spark = `hsl(38, 90%, 62%)`; // forge-amber spark
+  const gid = `dt${h}`;
   return (
     <svg width={size} height={size} viewBox="0 0 72 72" aria-label="token">
       <defs>
-        <radialGradient id={gid} cx="38%" cy="32%" r="75%">
-          <stop offset="0" stopColor={g1} /><stop offset="1" stopColor={g2} />
-        </radialGradient>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={face} />
+          <stop offset="1" stopColor={faceDeep} />
+        </linearGradient>
       </defs>
-      <rect width="72" height="72" rx="16" fill={g2} />
-      <circle cx="36" cy="36" r="19" fill={`url(#${gid})`} stroke={ring} strokeWidth="1.5" />
-      <circle cx="36" cy="36" r="7" fill="none" stroke={ring} strokeWidth="1.5" opacity="0.7" />
+      <rect width="72" height="72" rx="16" fill={`url(#${gid})`} />
+      <g fill="none" stroke={metal} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M22 34 H50 L46 40 H32 L34 48 H42" />
+        <path d="M50 34 c4 0 6 2 6 4" />
+        <path d="M30 48 H46" />
+      </g>
+      <g fill={spark}>
+        <circle cx="36" cy="26" r="2.2" />
+        <circle cx="42" cy="23" r="1.3" opacity="0.8" />
+        <circle cx="30" cy="24" r="1.1" opacity="0.7" />
+      </g>
     </svg>
   );
 }

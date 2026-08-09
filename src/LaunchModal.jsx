@@ -144,7 +144,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase }) {
           }}>
             {avatar
               ? <img src={avatar.preview} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              : <LadderMark size={48} />}
+              : <span style={{ fontSize: 26, color: "#4A544F", fontWeight: 300 }}>+</span>}
             {avatar?.uploading && (
               <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.55)", display: "flex",
                 alignItems: "center", justifyContent: "center", fontSize: 10, color: C.jade }}>pinning…</div>
