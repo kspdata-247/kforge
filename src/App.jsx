@@ -412,7 +412,7 @@ function TokenDetail({ t, wallet, onConnect, onBack }) {
 
           {/* price chart — candles/line + timeframes */}
           <div style={{ marginBottom: 20 }}>
-            <Chart tokenId={t.id} />
+            <Chart tokenId={t.id} token={t} />
           </div>
           {/* curve progress detail */}
           {!graduated && (
