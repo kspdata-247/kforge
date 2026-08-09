@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { getTokens, hasApi } from "./api";
 import Chart from "./Chart.jsx";
+import LaunchModal from "./LaunchModal.jsx";
 
 /* ============================================================================
    KForge — permissionless fair-launch launchpad + DEX on Kaspa L1
@@ -477,63 +478,6 @@ function ProvRow({ k, hash, noLink }) {
 }
 
 /* ============================== Launch modal ============================== */
-function LaunchModal({ onClose, wallet, onConnect }) {
-  const [name, setName] = useState("");
-  const [ticker, setTicker] = useState("");
-  const [desc, setDesc] = useState("");
-  const [busy, setBusy] = useState(false);
-  const valid = name.trim() && ticker.trim();
-  return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(3,6,5,.8)",
-      backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center",
-      zIndex: 50, padding: 24 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: C.panel,
-        border: `1px solid ${C.line}`, borderRadius: 20, padding: 30, width: 460, maxWidth: "100%" }}>
-        <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 6 }}>
-          <RungLadder progress={0} graduated={false} size={54} />
-          <h2 style={{ fontSize: 22, fontWeight: 800, color: C.bone, margin: 0 }}>Forge a token</h2>
-        </div>
-        <p style={{ fontSize: 13.5, color: C.ash, lineHeight: 1.55, marginBottom: 22 }}>
-          Fair launch on an open bonding curve. No pre-mine, no allocation — you buy on the
-          same curve as everyone. The mint authority dies at launch.
-        </p>
-        <Field label="Name" value={name} onChange={setName} placeholder="Ember" />
-        <Field label="Ticker" value={ticker} onChange={(v) => setTicker(v.toUpperCase().slice(0, 6))} placeholder="EMBR" mono />
-        <Field label="Description" value={desc} onChange={setDesc} placeholder="What is it?" area />
-        <div style={{ background: C.panel2, borderRadius: 10, padding: 14, margin: "6px 0 20px",
-          display: "grid", gap: 8 }}>
-          <Row k="Curve" v="base 1000 · slope 1" dim />
-          <Row k="Graduation at" v="800 sold → AMM pool" dim />
-          <Row k="Fees" v="1% protocol · 1% burn" dim />
-          <Row k="Creation fee" v="small spam gate" dim />
-        </div>
-        <button onClick={() => { if (!wallet) return onConnect(); setBusy(true); }} disabled={!valid || busy}
-          style={{ width: "100%", padding: 14, borderRadius: 11, border: "none",
-            cursor: valid && !busy ? "pointer" : "default", fontWeight: 700, fontSize: 15, color: C.base,
-            background: valid ? `linear-gradient(180deg,${C.amberLight},${C.amberDeep})` : C.ashDim,
-            boxShadow: valid ? `0 0 24px ${C.amberDim}` : "none" }}>
-          {busy ? "Forging…" : wallet ? "Launch on curve" : "Connect Kasware to launch"}
-        </button>
-      </div>
-    </div>
-  );
-}
-function Field({ label, value, onChange, placeholder, mono, area }) {
-  const P = area ? "textarea" : "input";
-  return (
-    <div style={{ marginBottom: 14 }}>
-      <label style={{ fontSize: 11, color: C.ash, textTransform: "uppercase",
-        letterSpacing: "0.06em" }}>{label}</label>
-      <P value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-        rows={area ? 3 : undefined} style={{ width: "100%", boxSizing: "border-box", marginTop: 6,
-          background: C.base, border: `1px solid ${C.line}`, borderRadius: 9, color: C.bone,
-          fontSize: 15, padding: "11px 13px", outline: "none", resize: "none",
-          fontFamily: mono ? "'JetBrains Mono',monospace" : "inherit" }}
-        onFocus={(e) => (e.target.style.borderColor = C.jadeDim)}
-        onBlur={(e) => (e.target.style.borderColor = C.line)} />
-    </div>
-  );
-}
 
 
 /* map API TokenView (snake_case, from the indexer) -> UI token shape */
@@ -687,7 +631,7 @@ export default function App() {
         <TokenDetail t={active} wallet={wallet} onConnect={connect} onBack={() => setView("home")} />
       )}
 
-      {launching && <LaunchModal onClose={() => setLaunching(false)} wallet={wallet} onConnect={connect} />}
+      {launching && <LaunchModal onClose={() => setLaunching(false)} apiBase={import.meta.env.VITE_API_BASE || ""} wallet={wallet} onConnect={connect} />}
 
       <footer style={{ borderTop: `1px solid ${C.line}`, marginTop: 40 }}>
         <div style={{ maxWidth: 1080, margin: "0 auto", padding: "28px 24px", display: "flex",
