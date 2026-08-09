@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { getTokens, hasApi } from "./api";
 import Chart from "./Chart.jsx";
 import LaunchModal from "./LaunchModal.jsx";
+import DefaultToken from "./DefaultToken.jsx";
 
 /* ============================================================================
    KForge — permissionless fair-launch launchpad + DEX on Kaspa L1
@@ -177,6 +178,32 @@ function Stat({ label, value, sub, mono }) {
 }
 
 /* ============================== Token Card ================================ */
+
+/* token identity avatar: uploaded image if present, else neutral DefaultToken.
+   The rung-ladder becomes a small progress badge in the corner. */
+function TokenAvatar({ t, size = 92 }) {
+  const graduated = t.phase === "Graduated";
+  const prog = t.sold / t.curveSupply;
+  const img = t.image && t.image.startsWith("ipfs://")
+    ? `https://ipfs.io/ipfs/${t.image.slice(7)}`
+    : t.image || null;
+  return (
+    <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
+      <div style={{ width: size, height: size, borderRadius: size * 0.22, overflow: "hidden",
+        border: `1px solid ${C.line}`, background: C.base }}>
+        {img
+          ? <img src={img} alt={t.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          : <DefaultToken size={size} seed={t.id || t.name} />}
+      </div>
+      {/* progress badge (rung-ladder) bottom-right */}
+      <div style={{ position: "absolute", right: -6, bottom: -6, background: C.base,
+        borderRadius: 8, padding: 3, border: `1px solid ${C.line}` }}>
+        <RungLadder progress={prog} graduated={graduated} size={size * 0.34} />
+      </div>
+    </div>
+  );
+}
+
 function TokenCard({ t, onOpen }) {
   const graduated = t.phase === "Graduated";
   const prog = t.sold / t.curveSupply;
@@ -189,7 +216,7 @@ function TokenCard({ t, onOpen }) {
     }}
       onMouseEnter={(e) => { e.currentTarget.style.borderColor = graduated ? C.amberDim : C.jadeDim; e.currentTarget.style.transform = "translateY(-2px)"; }}
       onMouseLeave={(e) => { e.currentTarget.style.borderColor = C.line; e.currentTarget.style.transform = "none"; }}>
-      <div style={{ flexShrink: 0 }}><RungLadder progress={prog} graduated={graduated} size={92} /></div>
+      <TokenAvatar t={t} size={92} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
           <span style={{ fontSize: 19, fontWeight: 700, color: C.bone }}>{t.name}</span>
@@ -377,7 +404,7 @@ function TokenDetail({ t, wallet, onConnect, onBack }) {
         <div>
           {/* header */}
           <div style={{ display: "flex", gap: 22, alignItems: "center", marginBottom: 28 }}>
-            <RungLadder progress={prog} graduated={graduated} size={120} />
+            <TokenAvatar t={t} size={112} />
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
                 <h1 style={{ fontSize: 34, fontWeight: 800, color: C.bone, margin: 0,
@@ -612,7 +639,7 @@ export default function App() {
           {/* token list */}
           <div id="tokens" style={{ display: "flex", alignItems: "center", justifyContent: "space-between",
             marginBottom: 20 }}>
-            <h2 style={{ fontSize: 22, fontWeight: 800, color: C.bone, margin: 0 }}>Tokens</h2>
+            <h2 style={{ fontSize: 22, fontWeight: 800, color: C.bone, margin: 0 }}>Explore</h2>
             <div style={{ display: "flex", background: C.panel, borderRadius: 9, padding: 3, gap: 2 }}>
               {[["all", "All"], ["curve", "On curve"], ["pool", "Pools"]].map(([k, l]) => (
                 <button key={k} onClick={() => setFilter(k)} style={{ fontSize: 13, fontWeight: 600,
