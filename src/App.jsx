@@ -182,24 +182,15 @@ function Stat({ label, value, sub, mono }) {
 /* token identity avatar: uploaded image if present, else neutral DefaultToken.
    The rung-ladder becomes a small progress badge in the corner. */
 function TokenAvatar({ t, size = 92 }) {
-  const graduated = t.phase === "Graduated";
-  const prog = t.sold / t.curveSupply;
+  // uploaded image if present (resolve ipfs://), else the KForge anvil default.
   const img = t.image && t.image.startsWith("ipfs://")
     ? `https://ipfs.io/ipfs/${t.image.slice(7)}`
-    : t.image || null;
+    : t.image || "/default-token.png";
   return (
-    <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
-      <div style={{ width: size, height: size, borderRadius: size * 0.22, overflow: "hidden",
-        border: `1px solid ${C.line}`, background: C.base }}>
-        {img
-          ? <img src={img} alt={t.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-          : <DefaultToken size={size} seed={t.id || t.name} />}
-      </div>
-      {/* progress badge (rung-ladder) bottom-right */}
-      <div style={{ position: "absolute", right: -6, bottom: -6, background: C.base,
-        borderRadius: 8, padding: 3, border: `1px solid ${C.line}` }}>
-        <RungLadder progress={prog} graduated={graduated} size={size * 0.34} />
-      </div>
+    <div style={{ width: size, height: size, borderRadius: size * 0.22, overflow: "hidden",
+      border: `1px solid ${C.line}`, background: C.base, flexShrink: 0 }}>
+      <img src={img} alt={t.name}
+        style={{ width: "100%", height: "100%", objectFit: "cover" }} />
     </div>
   );
 }
