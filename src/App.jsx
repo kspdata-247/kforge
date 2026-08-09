@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { getTokens, hasApi } from "./api";
+import Chart from "./Chart.jsx";
 
 /* ============================================================================
    KForge — permissionless fair-launch launchpad + DEX on Kaspa L1
@@ -389,6 +390,10 @@ function TokenDetail({ t, wallet, onConnect, onBack }) {
             </div>
           </div>
 
+          {/* price chart — candles/line + timeframes */}
+          <div style={{ marginBottom: 20 }}>
+            <Chart tokenId={t.id} />
+          </div>
           {/* curve progress detail */}
           {!graduated && (
             <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16,

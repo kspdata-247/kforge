@@ -28,3 +28,22 @@ export async function submitSigned(path, signedPskt) {
   return r.json();
 }
 export const hasApi = () => !!BASE;
+
+export async function getCandles(id, tf = "1h") {
+  if (!BASE) return null;
+  const r = await fetch(`${BASE}/tokens/${id}/candles?tf=${tf}`);
+  if (!r.ok) throw new Error(`candles ${r.status}`);
+  return r.json();
+}
+export async function getTrades(id) {
+  if (!BASE) return null;
+  const r = await fetch(`${BASE}/tokens/${id}/trades`);
+  if (!r.ok) throw new Error(`trades ${r.status}`);
+  return r.json();
+}
+export async function getStats(id, tf = "1d") {
+  if (!BASE) return null;
+  const r = await fetch(`${BASE}/tokens/${id}/stats?tf=${tf}`);
+  if (!r.ok) throw new Error(`stats ${r.status}`);
+  return r.json();
+}
