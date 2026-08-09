@@ -154,7 +154,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase }) {
             <div style={{ fontSize: 13.5, fontWeight: 600, color: C.bone }}>Token image</div>
             <div style={{ fontSize: 12, color: C.ash, marginTop: 2, lineHeight: 1.5 }}>
               {avatar?.cid ? "Pinned to IPFS ✓" : avatar?.error ? "Upload failed — will use default"
-                : "Optional. Stored on IPFS. Defaults to the KForge mark."}
+                : "Optional — stored on IPFS."}
             </div>
             <button onClick={() => fileRef.current?.click()} style={{
               marginTop: 8, background: "none", border: `1px solid ${C.line}`, color: C.bone,
@@ -164,9 +164,9 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase }) {
           </div>
         </div>
 
-        <Field label="Name" value={name} onChange={setName} placeholder="Ember" />
-        <Field label="Ticker" value={ticker} onChange={(v) => setTicker(v.toUpperCase().slice(0, 6))} placeholder="EMBR" mono />
-        <Field label="Description" value={desc} onChange={setDesc} placeholder="What is it?" area optional />
+        <Field label="Name" value={name} onChange={setName} placeholder="" />
+        <Field label="Ticker" value={ticker} onChange={(v) => setTicker(v.toUpperCase().slice(0, 6))} placeholder="" mono />
+        <Field label="Description" value={desc} onChange={setDesc} placeholder="" area optional />
 
         {/* socials — all optional */}
         <div style={{ fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em", margin: "6px 0 10px" }}>
