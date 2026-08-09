@@ -13,9 +13,9 @@ const C = {
 
 // mini rung-ladder used as the default avatar when no image is uploaded
 function LadderMark({ size = 72 }) {
-  const tile = size * 0.26, gap = size * 0.09;
-  const pos = (i) => ({ x: i * (tile + gap) * 0.92, y: (3 - i) * (tile + gap) * 0.92 });
-  const total = 4 * tile + 3 * gap;
+  const tile = size * 0.355, step = tile * 0.93;
+  const pos = (i) => ({ x: i * step, y: (3 - i) * step });
+  const total = tile + 3 * step;
   return (
     <svg width={size} height={size} viewBox={`-4 -4 ${total + 8} ${total + 8}`}>
       <defs>
@@ -28,9 +28,9 @@ function LadderMark({ size = 72 }) {
       </defs>
       {[0, 1, 2].map((i) => {
         const p = pos(i);
-        return <rect key={i} x={p.x} y={p.y} width={tile} height={tile} rx={tile * 0.28} fill="url(#lj)" opacity={0.9} />;
+        return <rect key={i} x={p.x} y={p.y} width={tile} height={tile} rx={tile * 0.26} fill="url(#lj)" opacity={0.9} />;
       })}
-      <rect x={pos(3).x} y={pos(3).y} width={tile} height={tile} rx={tile * 0.28} fill="url(#la)" />
+      <rect x={pos(3).x} y={pos(3).y} width={tile} height={tile} rx={tile * 0.26} fill="url(#la)" />
     </svg>
   );
 }

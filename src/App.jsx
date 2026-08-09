@@ -84,14 +84,15 @@ function RungLadder({ progress, graduated, size = 132, interactive = false }) {
   // progress 0..1 across the 3 jade rungs; 4th (amber) lights only at graduation
   const rungs = [0, 1, 2]; // jade rungs
   const litJade = graduated ? 3 : Math.min(3, progress * 3);
-  const tile = size * 0.24;
-  const gap = size * 0.085;
-  // positions climb diagonally bottom-left -> top-right, like the logo
+  // geometry matched to the real logo: tile ~ 0.36 of the span, step = 0.93*tile
+  // (tiles are large and overlap corners on the diagonal, generously spaced)
+  const tile = size * 0.355;
+  const step = tile * 0.93;            // horizontal & vertical advance per tile
   const pos = (i) => ({
-    x: i * (tile + gap) * 0.92,
-    y: (3 - i) * (tile + gap) * 0.92,
+    x: i * step,
+    y: (3 - i) * step,
   });
-  const total = 4 * tile + 3 * gap;
+  const total = tile + 3 * step;       // full diagonal extent
   return (
     <svg width={size} height={size} viewBox={`-6 -6 ${total + 12} ${total + 12}`}
          style={{ overflow: "visible" }} aria-label="curve progress">
@@ -118,7 +119,7 @@ function RungLadder({ progress, graduated, size = 132, interactive = false }) {
         const on = graduated || lit;
         return (
           <g key={i} filter={on ? "url(#glowJ)" : undefined}>
-            <rect x={p.x} y={p.y} width={tile} height={tile} rx={tile * 0.28}
+            <rect x={p.x} y={p.y} width={tile} height={tile} rx={tile * 0.26}
                   fill={on ? "url(#jg)" : "none"} stroke={on ? "none" : C.jadeDim}
                   strokeWidth="2"
                   opacity={on ? (graduated ? 1 : Math.max(0.35, partial)) : 0.5} />
@@ -127,7 +128,7 @@ function RungLadder({ progress, graduated, size = 132, interactive = false }) {
       })}
       {/* amber graduation rung (top-right) */}
       <g filter={graduated ? "url(#glowA)" : undefined}>
-        <rect x={pos(3).x} y={pos(3).y} width={tile} height={tile} rx={tile * 0.28}
+        <rect x={pos(3).x} y={pos(3).y} width={tile} height={tile} rx={tile * 0.26}
               fill={graduated ? "url(#ag)" : "none"}
               stroke={graduated ? "none" : C.amberDim} strokeWidth="2"
               opacity={graduated ? 1 : 0.55} />
