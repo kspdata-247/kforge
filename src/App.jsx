@@ -24,6 +24,32 @@ const C = {
 
 const fmt = (n) => n.toLocaleString("en-US");
 const kas = (sompi) => (sompi / 1e8).toLocaleString("en-US", { maximumFractionDigits: 4 });
+// KForge unit display. Prices/amounts are sompi under the hood (1 KAS = 1e8 sompi).
+// Show KAS by default; tiny curve prices use subscript-zero notation (0.0₄12 = 0.0000012).
+const SOMPI = 1e8;
+function subZero(x) {
+  // x is a small positive number < 1; render leading-zero count as subscript
+  const s = x.toExponential(3);           // e.g. "1.234e-6"
+  const m = s.match(/^(\d\.\d+)e-(\d+)$/);
+  if (!m) return x.toPrecision(3);
+  const digits = m[1].replace(".", "");
+  const zeros = parseInt(m[2], 10) - 1;   // leading zeros after decimal
+  const subs = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089";
+  const sub = String(zeros).split("").map(d => subs[+d]).join("");
+  return `0.0${sub}${digits.slice(0,3)}`;
+}
+function fmtPrice(sompi, unit) {
+  if (unit === "sompi") return `${Math.round(sompi).toLocaleString("en-US")} sompi`;
+  const k = sompi / SOMPI;
+  if (k === 0) return "0 KAS";
+  if (k >= 0.001) return `${k.toLocaleString("en-US", { maximumFractionDigits: 6 })} KAS`;
+  return `${subZero(k)} KAS`;
+}
+function fmtKas(sompi, unit) {
+  if (unit === "sompi") return `${Math.round(sompi).toLocaleString("en-US")} sompi`;
+  return `${(sompi / SOMPI).toLocaleString("en-US", { maximumFractionDigits: 4 })} KAS`;
+}
+
 const short = (h) => h.slice(0, 8) + "…" + h.slice(-6);
 const EXPLORER = "https://explorer-tn10.kaspa.org/txs/";
 
@@ -195,7 +221,7 @@ function TokenAvatar({ t, size = 92 }) {
   );
 }
 
-function TokenCard({ t, onOpen }) {
+function TokenCard({ t, onOpen, unit = "kas" }) {
   const graduated = t.phase === "Graduated";
   const prog = t.sold / t.curveSupply;
   const price = graduated ? poolPrice(t) : spotPrice(t);
@@ -222,7 +248,7 @@ function TokenCard({ t, onOpen }) {
             <div style={{ fontSize: 10.5, color: C.ashDim, textTransform: "uppercase",
               letterSpacing: "0.06em" }}>{graduated ? "Pool price" : "Price"}</div>
             <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 14,
-              color: C.bone }}>{fmt(Math.round(price))} <span style={{ color: C.ashDim }}>sompi</span></div>
+              color: C.bone }}>{fmtPrice(price, unit)}</div>
           </div>
           <div>
             <div style={{ fontSize: 10.5, color: C.ashDim, textTransform: "uppercase",
@@ -383,6 +409,7 @@ function Row({ k, v, dim, accent }) {
 
 /* ============================ Token Detail ================================ */
 function TokenDetail({ t, wallet, onConnect, onBack }) {
+  const [unit, setUnit] = React.useState("kas");
   const graduated = t.phase === "Graduated";
   const prog = t.sold / t.curveSupply;
   return (
@@ -390,6 +417,11 @@ function TokenDetail({ t, wallet, onConnect, onBack }) {
       <button onClick={onBack} style={{ background: "none", border: "none", color: C.ash,
         cursor: "pointer", fontSize: 13, marginBottom: 24, display: "flex", alignItems: "center", gap: 6 }}>
         ← All tokens</button>
+      <div style={{ display: "inline-flex", marginLeft: 16, background: C.panel, borderRadius: 8, padding: 3, gap: 2, verticalAlign: "middle" }}>
+        {["kas","sompi"].map((u) => (
+          <button key={u} onClick={() => setUnit(u)} style={{ fontSize: 11, fontWeight: 600, padding: "4px 10px", borderRadius: 6, border: "none", cursor: "pointer", textTransform: "uppercase", fontFamily: "'JetBrains Mono',monospace", background: unit===u ? C.line : "transparent", color: unit===u ? C.bone : C.ash }}>{u}</button>
+        ))}
+      </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 40, alignItems: "start" }}>
         <div>
@@ -441,7 +473,7 @@ function TokenDetail({ t, wallet, onConnect, onBack }) {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 24, rowGap: 26 }}>
               {graduated ? (
                 <>
-                  <Stat label="Pool price" value={`${fmt(Math.round(poolPrice(t)))}`} sub="sompi / token" mono />
+                  <Stat label="Pool price" value={fmtPrice(poolPrice(t), unit)} sub="per token" mono />
                   <Stat label="Pool liquidity" value={`${kas(t.poolKas)}`} sub="KAS" mono />
                   <Stat label="Token reserve" value={fmt(t.poolTok)} sub={t.ticker} mono />
                   <Stat label="Raised at graduation" value={`${kas(t.accumulated)}`} sub="KAS" mono />
@@ -450,7 +482,7 @@ function TokenDetail({ t, wallet, onConnect, onBack }) {
                 </>
               ) : (
                 <>
-                  <Stat label="Spot price" value={fmt(spotPrice(t))} sub="sompi / token" mono />
+                  <Stat label="Spot price" value={fmtPrice(spotPrice(t), unit)} sub="per token" mono />
                   <Stat label="Accumulated" value={`${kas(t.accumulated)}`} sub="KAS in rung" mono />
                   <Stat label="Sold / supply" value={`${fmt(t.sold)}/${fmt(t.curveSupply)}`} mono />
                   <Stat label="Pool reserve" value={fmt(t.poolReserve)} sub={`${t.ticker} held for pool`} mono />
