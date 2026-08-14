@@ -23,6 +23,16 @@ const C = {
 };
 
 const fmt = (n) => n.toLocaleString("en-US");
+/* token counts are stored internally in LOTS (1 lot = 1,000,000 real tokens).
+   fmtTokens renders a lot value as a real-token string: 800 -> "800M", 1000 -> "1B". */
+const LOT = 1_000_000;
+const fmtTokens = (lots) => {
+  const n = (lots || 0) * LOT;
+  if (n >= 1e9) return `${(n / 1e9).toLocaleString("en-US", { maximumFractionDigits: 2 })}B`;
+  if (n >= 1e6) return `${(n / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 })}M`;
+  if (n >= 1e3) return `${(n / 1e3).toLocaleString("en-US", { maximumFractionDigits: 1 })}K`;
+  return n.toLocaleString("en-US");
+};
 const kas = (sompi) => (sompi / 1e8).toLocaleString("en-US", { maximumFractionDigits: 4 });
 // KForge unit display. Prices/amounts are sompi under the hood (1 KAS = 1e8 sompi).
 // Show KAS by default; tiny curve prices use subscript-zero notation (0.0₄12 = 0.0000012).
@@ -349,13 +359,13 @@ function TradePanel({ t, wallet, onConnect }) {
         <div style={{ display: "grid", gap: 9, marginBottom: 18 }}>
           <Row k="Cost" v={`${kas(preview.cost)} KAS`} />
           <Row k="Protocol fee (1%)" v={`${kas(preview.fee)} KAS`} dim />
-          <Row k="You receive" v={`${fmt(preview.toBuyer)} ${t.ticker}`} accent />
-          <Row k="Burned (1%)" v={`${preview.burn} ${t.ticker}`} dim />
+          <Row k="You receive" v={`${fmtTokens(preview.toBuyer)} ${t.ticker}`} accent />
+          <Row k="Burned (1%)" v={`${fmtTokens(preview.burn)} ${t.ticker}`} dim />
         </div>
       )}
       {preview && graduated && side === "buy" && (
         <div style={{ display: "grid", gap: 9, marginBottom: 18 }}>
-          <Row k="You receive" v={`${fmt(preview.tokensOut)} ${t.ticker}`} accent />
+          <Row k="You receive" v={`${fmtTokens(preview.tokensOut)} ${t.ticker}`} accent />
           <Row k="Price impact" v={`${preview.priceImpact.toFixed(2)}%`} dim />
           <Row k="Min received (slippage)" v={`${Math.floor(preview.tokensOut * 0.99)} ${t.ticker}`} dim />
         </div>
@@ -453,7 +463,7 @@ function TokenDetail({ t, wallet, onConnect, onBack }) {
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
                 <span style={{ fontSize: 13, color: C.ash }}>Curve progress to graduation</span>
                 <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 13, color: C.jade }}>
-                  {fmt(t.sold)} / {fmt(t.curveSupply)} sold</span>
+                  {fmtTokens(t.sold)} / {fmtTokens(t.curveSupply)} sold</span>
               </div>
               <div style={{ height: 10, background: C.base, borderRadius: 6, overflow: "hidden",
                 border: `1px solid ${C.line}` }}>
@@ -462,8 +472,8 @@ function TokenDetail({ t, wallet, onConnect, onBack }) {
                   boxShadow: `0 0 12px ${C.jade}`, transition: "width .4s" }} />
               </div>
               <div style={{ fontSize: 12, color: C.ashDim, marginTop: 10 }}>
-                At {fmt(t.curveSupply)} sold the curve graduates: all accumulated KAS casts into an
-                ownerless AMM pool with {fmt(t.poolReserve)} {t.ticker} reserved. Automatic, by covenant.
+                At {fmtTokens(t.curveSupply)} sold the curve graduates: all accumulated KAS casts into an
+                ownerless AMM pool with {fmtTokens(t.poolReserve)} {t.ticker} reserved. Automatic, by covenant.
               </div>
             </div>
           )}
@@ -475,18 +485,18 @@ function TokenDetail({ t, wallet, onConnect, onBack }) {
                 <>
                   <Stat label="Pool price" value={fmtPrice(poolPrice(t), unit)} sub="per token" mono />
                   <Stat label="Pool liquidity" value={`${kas(t.poolKas)}`} sub="KAS" mono />
-                  <Stat label="Token reserve" value={fmt(t.poolTok)} sub={t.ticker} mono />
+                  <Stat label="Token reserve" value={fmtTokens(t.poolTok)} sub={t.ticker} mono />
                   <Stat label="Raised at graduation" value={`${kas(t.accumulated)}`} sub="KAS" mono />
-                  <Stat label="Burned on curve" value={fmt(t.burned)} sub={`${t.ticker} (1% of sold)`} mono />
+                  <Stat label="Burned on curve" value={fmtTokens(t.burned)} sub={`${t.ticker} (1% of sold)`} mono />
                   <Stat label="Holders" value={fmt(t.holders)} mono />
                 </>
               ) : (
                 <>
                   <Stat label="Spot price" value={fmtPrice(spotPrice(t), unit)} sub="per token" mono />
                   <Stat label="Accumulated" value={`${kas(t.accumulated)}`} sub="KAS in rung" mono />
-                  <Stat label="Sold / supply" value={`${fmt(t.sold)}/${fmt(t.curveSupply)}`} mono />
-                  <Stat label="Pool reserve" value={fmt(t.poolReserve)} sub={`${t.ticker} held for pool`} mono />
-                  <Stat label="Burned" value={fmt(t.burned)} sub={t.ticker} mono />
+                  <Stat label="Sold / supply" value={`${fmtTokens(t.sold)}/${fmtTokens(t.curveSupply)}`} mono />
+                  <Stat label="Pool reserve" value={fmtTokens(t.poolReserve)} sub={`${t.ticker} held for pool`} mono />
+                  <Stat label="Burned" value={fmtTokens(t.burned)} sub={t.ticker} mono />
                   <Stat label="Holders" value={fmt(t.holders)} mono />
                 </>
               )}
@@ -537,8 +547,8 @@ function fromApi(v) {
     id: v.id, name: v.name || "Unnamed", ticker: v.ticker || "",
     desc: (v.descriptor && v.descriptor.desc) || "On-chain token on KForge.",
     rungCovId: v.rung_cov_id, launchTxid: v.launch_txid,
-    phase: v.phase, sold: v.sold, curveSupply: v.curve_supply, poolReserve: v.pool_reserve,
-    accumulated: v.accumulated, poolKas: v.pool_kas, poolTok: v.pool_tok, burned: v.burned,
+    phase: v.phase, sold: v.sold, curveSupply: v.curve_supply, poolReserve: Math.round(v.pool_reserve / 1e6),
+    accumulated: v.accumulated, poolKas: v.pool_kas, poolTok: Math.round(v.pool_tok / 1e6), burned: Math.round(v.burned / 1e6),
     holders: v.holders || 0, creator: v.creator || "—", createdAgo: v.createdAgo || "",
     base: v.base || 1000, slope: v.slope || 1, feeBps: v.fee_bps || 100,
   };
