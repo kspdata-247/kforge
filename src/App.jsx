@@ -730,7 +730,18 @@ export default function App() {
         <TokenDetail t={active} wallet={wallet} onConnect={connect} onBack={() => setView("home")} />
       )}
 
-      {launching && <LaunchModal onClose={() => setLaunching(false)} apiBase={import.meta.env.VITE_API_BASE || ""} wallet={wallet} onConnect={connect} />}
+      {launching && <LaunchModal onClose={() => setLaunching(false)} apiBase={import.meta.env.VITE_API_BASE || ""} wallet={wallet} onConnect={connect}
+        onLaunched={(tokenId) => {
+          // refetch tokens then open the new one
+          getTokens().then((rows) => {
+            if (Array.isArray(rows)) {
+              const mapped = rows.map(fromApi);
+              setTokens(mapped);
+              const t = mapped.find((x) => x.rungCovId === tokenId);
+              if (t) { setActive(t); setView("token"); }
+            }
+          }).catch(() => {});
+        }} />}
 
       <footer style={{ borderTop: `1px solid ${C.line}`, marginTop: 40 }}>
         <div style={{ maxWidth: 1080, margin: "0 auto", padding: "28px 24px", display: "flex",

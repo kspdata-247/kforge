@@ -65,7 +65,8 @@ function Row({ k, v, dim }) {
   );
 }
 
-export default function LaunchModal({ onClose, wallet, onConnect, apiBase }) {
+export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLaunched }) {
+  const [status, setStatus] = useState("");
   const [name, setName] = useState("");
   const [ticker, setTicker] = useState("");
   const [desc, setDesc] = useState("");
@@ -104,20 +105,41 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase }) {
 
   async function launch() {
     if (!wallet) return onConnect();
+    if (!apiBase) { setStatus("API not configured"); return; }
     setBusy(true);
-    // descriptor the launch will emit (CID + socials). Backend/launch binary consumes this.
-    const descriptor = {
-      name: name.trim(), ticker: ticker.trim(), desc: desc.trim(),
-      image: avatar?.cid ? `ipfs://${avatar.cid}` : null,   // null => default ladder mark on display
-      socials: {
-        x: x.trim() || null, telegram: tg.trim() || null, website: web.trim() || null,
-      },
-    };
-    // In production: POST /launch { descriptor } -> backend builds launch PSKT -> wallet signs.
-    console.log("launch descriptor:", descriptor);
-    await new Promise((r) => setTimeout(r, 1000));
-    setBusy(false);
-    onClose();
+    setStatus("Forging on-chain… this takes ~30-90s");
+    try {
+      const body = {
+        name: name.trim(), ticker: ticker.trim(), desc: desc.trim(),
+        cid: avatar?.cid || "", x: x.trim(), web: web.trim(),
+      };
+      const r = await fetch(`${apiBase}/launch`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      if (r.status === 503) throw new Error("Launch service unavailable");
+      if (!r.ok) throw new Error(await r.text());
+      const { launchId } = await r.json();
+      // poll until done (bootstrap runs server-side)
+      for (let i = 0; i < 40; i++) {
+        await new Promise((res) => setTimeout(res, 4000));
+        const ps = await fetch(`${apiBase}/launch/${launchId}`);
+        if (!ps.ok) continue;
+        const st = await ps.json();
+        if (st.status === "done") {
+          setStatus("Launched!");
+          if (onLaunched && st.token_id) onLaunched(st.token_id);
+          setBusy(false);
+          onClose();
+          return;
+        }
+        if (st.status === "error") throw new Error(st.error || "launch failed");
+        setStatus(`Forging on-chain… (${(i+1)*4}s)`);
+      }
+      throw new Error("Launch timed out (still processing server-side)");
+    } catch (e) {
+      setStatus(`Error: ${e.message || e}`);
+      setBusy(false);
+    }
   }
 
   return (
@@ -190,7 +212,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase }) {
           background: valid ? `linear-gradient(180deg,${C.amberLight},${C.amberDeep})` : C.ashDim,
           boxShadow: valid ? `0 0 24px ${C.amberDim}` : "none",
         }}>
-          {busy ? "Forging…" : avatar?.uploading ? "Pinning image…" : wallet ? "Launch on curve" : "Connect Kasware to launch"}
+          {busy ? (status || "Forging…") : avatar?.uploading ? "Pinning image…" : wallet ? "Launch on curve" : "Connect Kasware to launch"}
         </button>
       </div>
     </div>
