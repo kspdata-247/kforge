@@ -13,6 +13,13 @@ export async function getToken(id) {
   if (!r.ok) throw new Error(`token ${r.status}`);
   return r.json();
 }
+export async function sellPskt(body) {
+  const r = await fetch(`${BASE}/sell/pskt`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`sell/pskt ${r.status}`);
+  return r.json();
+}
 export async function buyPskt(body) {
   const r = await fetch(`${BASE}/buy/pskt`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -20,9 +27,9 @@ export async function buyPskt(body) {
   if (!r.ok) throw new Error(`buy/pskt ${r.status}`);
   return r.json();
 }
-export async function submitSigned(path, signedPskt) {
+export async function submitSigned(path, body) {
   const r = await fetch(`${BASE}${path}`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ signedPskt }),
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   if (!r.ok) throw new Error(`submit ${r.status}`);
   return r.json();

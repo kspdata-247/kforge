@@ -1,4 +1,21 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { buyPskt, sellPskt, submitSigned } from "./api";
+
+// KCC20 balances can't be discovered on-chain (amount is baked into the P2SH covenant address, and
+// the token isn't at the holder's P2PK address). So we track the user's balance client-side from their
+// own buys/sells here. Robust cross-device tracking would need a forward balance indexer (future).
+function balKey(wallet, tokenId) { return `kforge_bal_${wallet}_${tokenId}`; }
+function getBalance(wallet, tokenId) {
+  try { return parseInt(localStorage.getItem(balKey(wallet, tokenId)) || "0", 10) || 0; } catch { return 0; }
+}
+function addBalance(wallet, tokenId, deltaRaw) {
+  try {
+    const cur = getBalance(wallet, tokenId);
+    const next = Math.max(0, cur + deltaRaw);
+    localStorage.setItem(balKey(wallet, tokenId), String(next));
+    return next;
+  } catch { return 0; }
+}
 import { getTokens, hasApi } from "./api";
 import Chart from "./Chart.jsx";
 import LaunchModal from "./LaunchModal.jsx";
@@ -311,15 +328,36 @@ function TradePanel({ t, wallet, onConnect }) {
 
   async function act() {
     if (!wallet) { onConnect(); return; }
-    setBusy(true); setStatus("Building transaction…");
-    // In production: POST /buy/pskt or /swap/pskt -> window.kasware.signPskt -> /submit
-    await new Promise((r) => setTimeout(r, 900));
-    setStatus("Awaiting wallet signature…");
-    await new Promise((r) => setTimeout(r, 1100));
-    setStatus("Broadcast — confirming on-chain…");
-    await new Promise((r) => setTimeout(r, 900));
-    setBusy(false);
-    setStatus("done");
+    if (graduated) { setStatus("Swap coming soon"); return; } // sell/swap wired after buy proven
+    const q = parseInt(qty, 10);
+    if (!q || q <= 0) { setStatus("Enter a quantity"); return; }
+    try {
+      setBusy(true); setStatus("Building transaction…");
+      if (side === "sell") {
+        // sellerBalance must be sourced from the wallet (KCC20 amount is baked into the token address)
+        const sellerBalance = getBalance(wallet, t.rungCovId);
+        if (!sellerBalance || sellerBalance < q * 1_000_000) { setStatus("Not enough tracked balance to sell"); setBusy(false); return; }
+        const { pskt } = await sellPskt({ tokenId: t.rungCovId, qty: q, seller: wallet, sellerBalance });
+        setStatus("Awaiting wallet signature…");
+        const signed = await window.kasware.signPskt(pskt);
+        setStatus("Broadcasting…");
+        const { txid } = await submitSigned("/sell/submit", { tokenId: t.rungCovId, qty: q, seller: wallet, sellerBalance, signedPskt: signed });
+        addBalance(wallet, t.rungCovId, -(q * 1_000_000));
+        setStatus(`Confirmed — ${txid.slice(0,10)}…`);
+      } else {
+        const { pskt } = await buyPskt({ tokenId: t.rungCovId, qty: q, buyer: wallet });
+        setStatus("Awaiting wallet signature…");
+        const signed = await window.kasware.signPskt(pskt);
+        setStatus("Broadcasting…");
+        const { txid } = await submitSigned("/buy/submit", { tokenId: t.rungCovId, qty: q, buyer: wallet, signedPskt: signed });
+        addBalance(wallet, t.rungCovId, (q - Math.floor(q/100)) * 1_000_000);
+        setStatus(`Confirmed — ${txid.slice(0,10)}…`);
+      }
+    } catch (e) {
+      setStatus(`Error: ${e.message || e}`);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
