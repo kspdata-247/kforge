@@ -81,48 +81,7 @@ const short = (h) => h.slice(0, 8) + "…" + h.slice(-6);
 const EXPLORER = "https://explorer-tn10.kaspa.org/txs/";
 
 /* ---- mock tokens modeled on our real on-chain cycles ---- */
-const MOCK = [
-  {
-    id: "a7522544", name: "Ember", ticker: "EMBR",
-    desc: "First token forged on the production curve. Full lifecycle proven on-chain.",
-    rungCovId: "a7522544185b48e201fbe4ea00537219ad0f06a9805f67f61df97942f8e2f685",
-    launchTxid: "7c365b3d60116e62cde5fea347782be7d7403752b0708adddfa4b9b30fc6b53d",
-    phase: "Graduated", sold: 800, curveSupply: 800, poolReserve: 200,
-    accumulated: 21108404, poolKas: 22108404, poolTok: 191, burned: 8,
-    holders: 3, creator: "kaspatest:qz6cek…8se96r6", createdAgo: "2h",
-    base: 1000, slope: 1, feeBps: 100,
-  },
-  {
-    id: "3f97b2d8", name: "Cinder", ticker: "CNDR",
-    desc: "Freshly launched. The curve is open — climb the rungs to graduation.",
-    rungCovId: "3f97b2d89e9bac019a2346f1b10b26c20b6faf3ea5c01c9f44abb0f6feda41fc",
-    launchTxid: "b8773d38d89c4aaccf00ecd1084b585d52ca71dad63284ff35d9ef38a55854f3",
-    phase: "OnCurve", sold: 0, curveSupply: 800, poolReserve: 200,
-    accumulated: 20000000, poolKas: 0, poolTok: 0, burned: 0,
-    holders: 0, creator: "kaspatest:qz6cek…8se96r6", createdAgo: "12m",
-    base: 1000, slope: 1, feeBps: 100,
-  },
-  {
-    id: "8c6ded68", name: "Quench", ticker: "QNCH",
-    desc: "Live pool. Slippage-bounded swaps, ownerless liquidity.",
-    rungCovId: "8c6ded6857dc72bcc7308a277826eac003896f4a772ce3ebe8bafd2c80d61d29",
-    launchTxid: "f6bedd6686823ebdc8951f25cbe72fa907258de4bc98a9280bb01f4c36ffeb4d",
-    phase: "Graduated", sold: 800, curveSupply: 800, poolReserve: 200,
-    accumulated: 21108404, poolKas: 22108404, poolTok: 191, burned: 8,
-    holders: 5, creator: "kaspatest:qz6cek…8se96r6", createdAgo: "5h",
-    base: 1000, slope: 1, feeBps: 100,
-  },
-  {
-    id: "mock_forge", name: "Bellows", ticker: "BLWS",
-    desc: "Mid-climb. Buys accumulating toward the graduation threshold.",
-    rungCovId: "bellows00000000000000000000000000000000000000000000000000000000",
-    launchTxid: "bellowslaunch000000000000000000000000000000000000000000000000000",
-    phase: "OnCurve", sold: 520, curveSupply: 800, poolReserve: 200,
-    accumulated: 20681301, poolKas: 0, poolTok: 0, burned: 5,
-    holders: 4, creator: "kaspatest:qr9x…k2m4p1", createdAgo: "1h",
-    base: 1000, slope: 1, feeBps: 100,
-  },
-];
+const MOCK = [];
 
 /* curve cost for buying `qty` at position `sold` (matches saleshard_prod.sil) */
 function curveCost(base, slope, sold, qty) {
@@ -599,16 +558,42 @@ export default function App() {
   const [wallet, setWallet] = useState(null);
   const [launching, setLaunching] = useState(false);
   const [filter, setFilter] = useState("all"); // all | curve | pool
-  const [tokens, setTokens] = useState(MOCK);
+  const [tokens, setTokens] = useState([]);
+  const [loadingTokens, setLoadingTokens] = useState(true);
   useEffect(() => {
-    // if an API is configured (VITE_API_BASE), fetch live tokens; else keep MOCK
-    if (!hasApi()) return;
-    getTokens()
-      .then((rows) => { if (Array.isArray(rows) && rows.length) setTokens(rows.map(fromApi)); })
-      .catch((e) => console.warn("API tokens fetch failed, using mock:", e));
+    // always fetch live tokens from the API; no mock fallback
+    if (!hasApi()) { setLoadingTokens(false); return; }
+    let cancelled = false;
+    const load = () => getTokens()
+      .then((rows) => { if (!cancelled && Array.isArray(rows)) setTokens(rows.map(fromApi)); })
+      .catch((e) => console.warn("tokens fetch failed:", e))
+      .finally(() => { if (!cancelled) setLoadingTokens(false); });
+    load();
+    const iv = setInterval(load, 15000);  // refresh every 15s (live prices/new launches)
+    return () => { cancelled = true; clearInterval(iv); };
   }, []);
 
-  const connect = () => setWallet("kaspatest:qz6cek…8se96r6");
+  const [walletErr, setWalletErr] = useState("");
+  const connect = async () => {
+    setWalletErr("");
+    if (!window.kasware) {
+      setWalletErr("Kasware wallet not found. Install the Kasware extension to continue.");
+      window.open("https://www.kasware.xyz/", "_blank");
+      return;
+    }
+    try {
+      const accounts = await window.kasware.requestAccounts();
+      if (accounts && accounts[0]) {
+        // ensure testnet-10
+        try { const net = await window.kasware.getNetwork(); if (net && !String(net).includes("testnet")) { await window.kasware.switchNetwork("kaspa_testnet_10"); } } catch {}
+        setWallet(accounts[0]);
+      } else {
+        setWalletErr("No account returned by Kasware.");
+      }
+    } catch (e) {
+      setWalletErr(`Wallet connection failed: ${e.message || e}`);
+    }
+  };
   const open = (t) => { setActive(t); setView("token"); window.scrollTo(0, 0); };
 
   const shown = tokens.filter((t) =>
@@ -617,6 +602,14 @@ export default function App() {
   return (
     <div style={{ minHeight: "100vh", background: C.base, color: C.bone,
       fontFamily: "'Inter',system-ui,sans-serif" }}>
+      {walletErr && (
+        <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 1000,
+          background: C.amberDeep, color: C.base, padding: "10px 16px", textAlign: "center",
+          fontSize: 14, fontWeight: 600 }}
+          onClick={() => setWalletErr("")}>
+          {walletErr} <span style={{ opacity: 0.7, marginLeft: 8, cursor: "pointer" }}>✕</span>
+        </div>
+      )}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
         * { -webkit-font-smoothing: antialiased; }
@@ -721,7 +714,15 @@ export default function App() {
             </div>
           </div>
           <div style={{ display: "grid", gap: 14 }}>
-            {shown.map((t) => <TokenCard key={t.id} t={t} onOpen={open} />)}
+            {loadingTokens ? (
+              <div style={{ padding: 40, textAlign: "center", color: C.ash }}>Loading tokens…</div>
+            ) : shown.length === 0 ? (
+              <div style={{ padding: 40, textAlign: "center", color: C.ash }}>
+                No tokens yet. Be the first to forge one.
+              </div>
+            ) : (
+              shown.map((t) => <TokenCard key={t.id} t={t} onOpen={open} />)
+            )}
           </div>
         </div>
       )}

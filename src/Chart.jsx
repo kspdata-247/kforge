@@ -121,7 +121,7 @@ function CandleChart({ tokenId }) {
       let data = null;
       try { data = await getCandles(tokenId, tf); } catch (e) {}
       if (cancelled) return;
-      if (!data || !data.length) data = mockCandles(tf);
+      if (!data || !data.length) data = [];  // no trades yet -> empty chart, not fake data
       let series;
       if (type === "candles") {
         series = chart.addCandlestickSeries({ upColor: C.up, downColor: C.down, borderUpColor: C.up, borderDownColor: C.down, wickUpColor: C.up, wickDownColor: C.down });
