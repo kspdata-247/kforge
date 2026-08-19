@@ -35,12 +35,12 @@ function LadderMark({ size = 72 }) {
   );
 }
 
-function Field({ label, value, onChange, placeholder, mono, area, optional }) {
+function Field({ label, value, onChange, placeholder, mono, area, optional, required }) {
   const P = area ? "textarea" : "input";
   return (
     <div style={{ marginBottom: 14 }}>
       <label style={{ fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-        {label}{optional && <span style={{ color: C.ashDim, textTransform: "none", letterSpacing: 0 }}> · optional</span>}
+        {label}{required && <span style={{ color: C.jade }}> *</span>}{optional && <span style={{ color: C.ashDim, textTransform: "none", letterSpacing: 0 }}> · optional</span>}
       </label>
       <P value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
         rows={area ? 3 : undefined}
@@ -77,7 +77,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
 
-  const valid = name.trim() && ticker.trim();
+  const valid = name.trim().length >= 2 && ticker.trim().length >= 1;
 
   async function onPickFile(e) {
     const file = e.target.files?.[0];
@@ -186,8 +186,8 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
           </div>
         </div>
 
-        <Field label="Name" value={name} onChange={setName} placeholder="" />
-        <Field label="Ticker" value={ticker} onChange={(v) => setTicker(v.toUpperCase().slice(0, 6))} placeholder="" mono />
+        <Field label="Name" value={name} onChange={(v) => setName(v.slice(0, 32))} placeholder="" required />
+        <Field label="Ticker" value={ticker} onChange={(v) => setTicker(v.toUpperCase().slice(0, 6))} placeholder="" mono required />
         <Field label="Description" value={desc} onChange={setDesc} placeholder="" area optional />
 
         {/* socials — all optional */}
