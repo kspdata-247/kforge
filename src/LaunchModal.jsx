@@ -74,10 +74,12 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
   const [x, setX] = useState("");
   const [tg, setTg] = useState("");
   const [web, setWeb] = useState("");
+  const [creatorWallet, setCreatorWallet] = useState("");
   const [busy, setBusy] = useState(false);
+  React.useEffect(() => { if (wallet && !creatorWallet) setCreatorWallet(wallet); }, [wallet]);
   const fileRef = useRef(null);
 
-  const valid = name.trim().length >= 2 && ticker.trim().length >= 1;
+  const valid = name.trim().length >= 2 && ticker.trim().length >= 1 && /^kaspa(test)?:/.test(creatorWallet.trim());
 
   async function onPickFile(e) {
     const file = e.target.files?.[0];
@@ -112,6 +114,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
       const body = {
         name: name.trim(), ticker: ticker.trim(), desc: desc.trim(),
         cid: avatar?.cid || "", x: x.trim(), web: web.trim(),
+        creatorWallet: creatorWallet.trim(),
       };
       const r = await fetch(`${apiBase}/launch`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -197,12 +200,19 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
         <Field label="X (Twitter)" value={x} onChange={setX} placeholder="https://x.com/…" mono />
         <Field label="Telegram" value={tg} onChange={setTg} placeholder="https://t.me/…" mono />
         <Field label="Website" value={web} onChange={setWeb} placeholder="https://…" mono />
+        <div style={{ marginTop: 10, marginBottom: 4, fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em" }}>Creator rewards</div>
+        <Field label="Fee payout wallet" value={creatorWallet} onChange={setCreatorWallet} placeholder="kaspatest:…" mono required />
+        <div style={{ fontSize: 12, color: C.ash, marginTop: -6, marginBottom: 12, lineHeight: 1.5 }}>
+          After your token graduates to the AMM pool, you earn <span style={{ color: C.jade, fontWeight: 600 }}>50% of swap fees</span>, paid to this wallet on every trade. No rewards on the bonding curve.
+        </div>
 
         <div style={{ background: C.panel2, borderRadius: 10, padding: 14, margin: "10px 0 20px", display: "grid", gap: 8 }}>
           <Row k="Curve" v="base 1000 · slope 1" dim />
+          <Row k="Supply" v="1B fixed · 800M curve / 200M pool" dim />
           <Row k="Graduation at" v="800 sold → AMM pool" dim />
-          <Row k="Fees" v="1% protocol · 1% burn" dim />
-          <Row k="Creation fee" v="small spam gate" dim />
+          <Row k="Curve fees" v="1% protocol · 1% burn" dim />
+          <Row k="Pool fees" v="50% protocol · 50% creator" dim />
+          <Row k="Forge cost" v="free" dim />
         </div>
 
         <button onClick={launch} disabled={!valid || busy || avatar?.uploading} style={{
