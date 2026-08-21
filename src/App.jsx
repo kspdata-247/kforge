@@ -16,7 +16,7 @@ function addBalance(wallet, tokenId, deltaRaw) {
     return next;
   } catch { return 0; }
 }
-import { getTokens, hasApi } from "./api";
+import { getTokens, hasApi, getTrades } from "./api";
 import Chart from "./Chart.jsx";
 import LaunchModal from "./LaunchModal.jsx";
 import DefaultToken from "./DefaultToken.jsx";
@@ -515,12 +515,57 @@ function TokenDetail({ t, wallet, onConnect, onBack }) {
             </div>
           </div>
         </div>
+          <TradesFeed tokenId={t.id} ticker={t.ticker} unit={unit} />
 
         {/* right rail: trade */}
         <div style={{ position: "sticky", top: 24 }}>
           <TradePanel t={t} wallet={wallet} onConnect={onConnect} />
         </div>
       </div>
+    </div>
+  );
+}
+function timeAgo(ts) {
+  const s = Math.max(0, Math.floor(Date.now()/1000 - ts));
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s/60)}m`;
+  if (s < 86400) return `${Math.floor(s/3600)}h`;
+  return `${Math.floor(s/86400)}d`;
+}
+function TradesFeed({ tokenId, ticker, unit }) {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    const load = () => getTrades(tokenId).then(r => { if (alive) { setRows(r || []); setLoading(false); } })
+      .catch(() => { if (alive) setLoading(false); });
+    load();
+    const iv = setInterval(load, 12000);
+    return () => { alive = false; clearInterval(iv); };
+  }, [tokenId]);
+  return (
+    <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: 22, marginTop: 20 }}>
+      <div style={{ fontSize: 12, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 14 }}>Latest transactions</div>
+      {loading ? (
+        <div style={{ fontSize: 13, color: C.ashDim }}>Loading…</div>
+      ) : rows.length === 0 ? (
+        <div style={{ fontSize: 13, color: C.ashDim }}>No trades yet. Be the first.</div>
+      ) : (
+        <div style={{ display: "grid", gap: 2 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "64px 1fr 1fr 90px 60px", gap: 12, fontSize: 10.5, color: C.ashDim, textTransform: "uppercase", letterSpacing: "0.05em", paddingBottom: 8, borderBottom: `1px solid ${C.line}` }}>
+            <span>Side</span><span>Price</span><span>KAS</span><span>{ticker || "Token"}</span><span style={{ textAlign: "right" }}>Time</span>
+          </div>
+          {rows.slice(0, 30).map((r, i) => (
+            <div key={i} style={{ display: "grid", gridTemplateColumns: "64px 1fr 1fr 90px 60px", gap: 12, alignItems: "center", fontSize: 12.5, fontFamily: "'JetBrains Mono',monospace", padding: "7px 0", borderBottom: `1px solid ${C.line}22` }}>
+              <span style={{ color: r.side === "sell" ? C.amber : C.jade, fontWeight: 700, textTransform: "uppercase", fontSize: 11 }}>{r.side}</span>
+              <span style={{ color: C.bone }}>{fmtPrice(r.price, unit)}</span>
+              <span style={{ color: C.ash }}>{kas(r.kas)}</span>
+              <span style={{ color: C.ash }}>{(r.token/1e8).toLocaleString("en-US",{maximumFractionDigits:0})}</span>
+              <span style={{ textAlign: "right", color: C.ashDim }}>{r.txid ? <Tx hash={r.txid} label={timeAgo(r.ts)} /> : timeAgo(r.ts)}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
