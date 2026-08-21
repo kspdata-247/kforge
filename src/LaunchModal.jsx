@@ -106,7 +106,6 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
   }
 
   async function launch() {
-    if (!wallet) return onConnect();
     if (!apiBase) { setStatus("API not configured"); return; }
     setBusy(true);
     setStatus("Forging on-chain… this takes ~30-90s");
@@ -222,7 +221,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
           background: valid ? `linear-gradient(180deg,${C.amberLight},${C.amberDeep})` : C.ashDim,
           boxShadow: valid ? `0 0 24px ${C.amberDim}` : "none",
         }}>
-          {busy ? (status || "Forging…") : avatar?.uploading ? "Pinning image…" : wallet ? "Launch on curve" : "Connect Kasware to launch"}
+          {busy ? (status || "Forging…") : avatar?.uploading ? "Pinning image…" : "Launch on curve"}
         </button>
       </div>
     </div>
