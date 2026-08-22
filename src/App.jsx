@@ -305,10 +305,20 @@ function TradePanel({ t, wallet, onConnect }) {
         setStatus(`Confirmed — ${txid.slice(0,10)}…`);
       } else {
         const { pskt } = await buyPskt({ tokenId: t.rungCovId, qty: q, buyer: wallet });
+        console.log("KFORGE1 got pskt len=", pskt && pskt.length, "preview=", pskt && pskt.slice(0,90));
         setStatus("Awaiting wallet signature…");
-        const signed = await window.kasware.signPskt(pskt);
+        let signed;
+        try {
+          signed = await window.kasware.signPskt(pskt);
+          console.log("KFORGE2 signPskt returned type=", typeof signed, "len=", signed && signed.length, "preview=", typeof signed==="string" ? signed.slice(0,90) : signed);
+        } catch (se) {
+          console.error("KFORGE2X signPskt THREW:", se);
+          throw se;
+        }
         setStatus("Broadcasting…");
+        console.log("KFORGE3 calling /buy/submit");
         const { txid } = await submitSigned("/buy/submit", { tokenId: t.rungCovId, qty: q, buyer: wallet, signedPskt: signed });
+        console.log("KFORGE4 submit txid=", txid);
         addBalance(wallet, t.rungCovId, (q - Math.floor(q/100)) * 1_000_000);
         setStatus(`Confirmed — ${txid.slice(0,10)}…`);
       }
