@@ -1,6 +1,32 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { buyPskt, sellPskt, submitSigned } from "./api";
 
+// Convert our backend "PSKB"+hex bundle into the Kasware signPskt txJsonString schema.
+// fundingIndex = the input the wallet signs (buy: 2; sell: last input).
+async function toKaswareTx(psktStr, buyerAddr, fundingIndex) {
+  const hex = psktStr.startsWith("PSKB") ? psktStr.slice(4) : psktStr;
+  const raw = new TextDecoder().decode(Uint8Array.from(hex.match(/../g).map((b) => parseInt(b, 16))));
+  const pskt = JSON.parse(raw)[0];
+  const inputs = [];
+  for (let i = 0; i < pskt.inputs.length; i++) {
+    const inp = pskt.inputs[i], ue = inp.utxoEntry || {}, op = inp.previousOutpoint || {};
+    const address = i === fundingIndex ? buyerAddr : await window.kasware.getP2shAddress(ue.scriptPublicKey);
+    inputs.push({
+      transactionId: op.transactionId, index: op.index, sequence: String(inp.sequence ?? 0),
+      sigOpCount: i === fundingIndex ? 1 : (inp.sigOpCount ?? 0), signatureScript: "",
+      utxo: { address, amount: String(ue.amount ?? 0), scriptPublicKey: ue.scriptPublicKey,
+              blockDaaScore: String(ue.blockDaaScore ?? 0), isCoinbase: !!ue.isCoinbase },
+    });
+  }
+  const outputs = [];
+  for (const o of (pskt.outputs || [])) {
+    outputs.push({ value: String(o.amount ?? 0), scriptPublicKey: o.scriptPublicKey,
+                   address: await window.kasware.getP2shAddress(o.scriptPublicKey) });
+  }
+  return JSON.stringify({ id: "0".repeat(64), version: 0, inputs, outputs,
+    lockTime: "0", subnetworkId: "0".repeat(40), gas: "0", payload: "" });
+}
+
 // KCC20 balances can't be discovered on-chain (amount is baked into the P2SH covenant address, and
 // the token isn't at the holder's P2PK address). So we track the user's balance client-side from their
 // own buys/sells here. Robust cross-device tracking would need a forward balance indexer (future).
@@ -298,27 +324,24 @@ function TradePanel({ t, wallet, onConnect }) {
         if (!sellerBalance || sellerBalance < q * 1_000_000) { setStatus("Not enough tracked balance to sell"); setBusy(false); return; }
         const { pskt } = await sellPskt({ tokenId: t.rungCovId, qty: q, seller: wallet, sellerBalance });
         setStatus("Awaiting wallet signature…");
-        const signed = await window.kasware.signPskt(pskt);
+        // sell funding input is the LAST input; determine its index from the decoded pskt
+        const _hex = pskt.startsWith("PSKB") ? pskt.slice(4) : pskt;
+        const _raw = new TextDecoder().decode(Uint8Array.from(_hex.match(/../g).map((b)=>parseInt(b,16))));
+        const _n = JSON.parse(_raw)[0].inputs.length;
+        const _fund = _n - 1;
+        const txJsonString = await toKaswareTx(pskt, wallet, _fund);
+        const signed = await window.kasware.signPskt({ txJsonString, options: { signInputs: [{ index: _fund, sighashType: 129 }] } });
         setStatus("Broadcasting…");
         const { txid } = await submitSigned("/sell/submit", { tokenId: t.rungCovId, qty: q, seller: wallet, sellerBalance, signedPskt: signed });
         addBalance(wallet, t.rungCovId, -(q * 1_000_000));
         setStatus(`Confirmed — ${txid.slice(0,10)}…`);
       } else {
         const { pskt } = await buyPskt({ tokenId: t.rungCovId, qty: q, buyer: wallet });
-        console.log("KFORGE1 got pskt len=", pskt && pskt.length, "preview=", pskt && pskt.slice(0,90));
         setStatus("Awaiting wallet signature…");
-        let signed;
-        try {
-          signed = await window.kasware.signPskt(pskt);
-          console.log("KFORGE2 signPskt returned type=", typeof signed, "len=", signed && signed.length, "preview=", typeof signed==="string" ? signed.slice(0,90) : signed);
-        } catch (se) {
-          console.error("KFORGE2X signPskt THREW:", se);
-          throw se;
-        }
+        const txJsonString = await toKaswareTx(pskt, wallet, 2);
+        const signed = await window.kasware.signPskt({ txJsonString, options: { signInputs: [{ index: 2, sighashType: 129 }] } });
         setStatus("Broadcasting…");
-        console.log("KFORGE3 calling /buy/submit");
         const { txid } = await submitSigned("/buy/submit", { tokenId: t.rungCovId, qty: q, buyer: wallet, signedPskt: signed });
-        console.log("KFORGE4 submit txid=", txid);
         addBalance(wallet, t.rungCovId, (q - Math.floor(q/100)) * 1_000_000);
         setStatus(`Confirmed — ${txid.slice(0,10)}…`);
       }
