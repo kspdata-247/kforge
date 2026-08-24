@@ -339,13 +339,14 @@ function TradePanel({ t, wallet, onConnect }) {
         const { depositAddr, costSompi } = await buyDeposit({ tokenId: t.rungCovId, qty: q, buyer: wallet });
         setStatus("Awaiting wallet signature…");
         const depositTxid = await window.kasware.sendKaspa(depositAddr, Number(costSompi));
-        setStatus("Confirming deposit…");
+        // The deposit is broadcast; wait for it to enter the UTXO set, then the server assembles the buy.
         let txid = null; let lastErr = null;
-        for (let i = 0; i < 30; i++) {
+        for (let i = 0; i < 40; i++) {
+          setStatus(`Confirming deposit… (${i * 2}s)`);
           try { const res = await buyExecute({ tokenId: t.rungCovId, qty: q, buyer: wallet, depositTxid }); txid = res.txid; break; }
           catch (e) { lastErr = e; await new Promise(r => setTimeout(r, 2000)); }
         }
-        if (!txid) throw new Error("buy not completed: " + (lastErr?.message || "deposit not seen"));
+        if (!txid) throw new Error("buy not completed: " + (lastErr?.message || "deposit not seen — it may still settle; check your wallet shortly"));
         addBalance(wallet, t.rungCovId, (q - Math.floor(q/100)) * 1_000_000);
         setStatus(`Confirmed — ${txid.slice(0,10)}…`);
       }
