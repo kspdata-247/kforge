@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { buyPskt, sellPskt, submitSigned } from "./api";
+import { sellPskt, submitSigned, buyDeposit, buyExecute, getTokens, hasApi, getTrades } from "./api";
 
 // Convert our backend "PSKB"+hex bundle into the Kasware signPskt txJsonString schema.
 // fundingIndex = the input the wallet signs (buy: 2; sell: last input).
@@ -42,7 +42,6 @@ function addBalance(wallet, tokenId, deltaRaw) {
     return next;
   } catch { return 0; }
 }
-import { getTokens, hasApi, getTrades } from "./api";
 import Chart from "./Chart.jsx";
 import LaunchModal from "./LaunchModal.jsx";
 import DefaultToken from "./DefaultToken.jsx";
@@ -336,12 +335,17 @@ function TradePanel({ t, wallet, onConnect }) {
         addBalance(wallet, t.rungCovId, -(q * 1_000_000));
         setStatus(`Confirmed — ${txid.slice(0,10)}…`);
       } else {
-        const { pskt } = await buyPskt({ tokenId: t.rungCovId, qty: q, buyer: wallet });
+        // Two-tx trustless buy: (1) pay exact cost into the deposit covenant via a plain v0 send, (2) server broadcasts the covenant buy tx.
+        const { depositAddr, costSompi } = await buyDeposit({ tokenId: t.rungCovId, qty: q, buyer: wallet });
         setStatus("Awaiting wallet signature…");
-        const txJsonString = await toKaswareTx(pskt, wallet, 2);
-        const signed = await window.kasware.signPskt({ txJsonString, options: { signInputs: [{ index: 2, sighashType: 129 }] } });
-        setStatus("Broadcasting…");
-        const { txid } = await submitSigned("/buy/submit", { tokenId: t.rungCovId, qty: q, buyer: wallet, signedPskt: signed });
+        const depositTxid = await window.kasware.sendKaspa(depositAddr, Number(costSompi));
+        setStatus("Confirming deposit…");
+        let txid = null; let lastErr = null;
+        for (let i = 0; i < 30; i++) {
+          try { const res = await buyExecute({ tokenId: t.rungCovId, qty: q, buyer: wallet, depositTxid }); txid = res.txid; break; }
+          catch (e) { lastErr = e; await new Promise(r => setTimeout(r, 2000)); }
+        }
+        if (!txid) throw new Error("buy not completed: " + (lastErr?.message || "deposit not seen"));
         addBalance(wallet, t.rungCovId, (q - Math.floor(q/100)) * 1_000_000);
         setStatus(`Confirmed — ${txid.slice(0,10)}…`);
       }

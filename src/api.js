@@ -27,6 +27,20 @@ export async function buyPskt(body) {
   if (!r.ok) throw new Error(`buy/pskt ${r.status}`);
   return r.json();
 }
+export async function buyDeposit(body) {
+  const r = await fetch(`${BASE}/buy/deposit`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`buy/deposit ${r.status}`);
+  return r.json();
+}
+export async function buyExecute(body) {
+  const r = await fetch(`${BASE}/buy/execute`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`buy/execute ${r.status}`);
+  return r.json();
+}
 export async function submitSigned(path, body) {
   const r = await fetch(`${BASE}${path}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
