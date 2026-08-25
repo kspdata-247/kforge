@@ -598,7 +598,7 @@ function TradesFeed({ tokenId, ticker, unit }) {
               <span style={{ color: r.side === "sell" ? C.amber : C.jade, fontWeight: 700, textTransform: "uppercase", fontSize: 11 }}>{r.side}</span>
               <span style={{ color: C.bone }}>{fmtPrice(r.price, unit)}</span>
               <span style={{ color: C.ash }}>{kas(r.kas)}</span>
-              <span style={{ color: C.ash }}>{(r.token/1e8).toLocaleString("en-US",{maximumFractionDigits:0})}</span>
+              <span style={{ color: C.ash }}>{Number(r.token).toLocaleString("en-US",{maximumFractionDigits:0})}</span>
               <span style={{ textAlign: "right", color: C.ashDim }}>{r.txid ? <Tx hash={r.txid} label={timeAgo(r.ts)} /> : timeAgo(r.ts)}</span>
             </div>
           ))}
