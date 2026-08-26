@@ -444,7 +444,7 @@ function TradePanel({ t, wallet, onConnect }) {
         }}
           onMouseEnter={(e) => !busy && (e.currentTarget.style.filter = "brightness(1.08)")}
           onMouseLeave={(e) => (e.currentTarget.style.filter = "none")}>
-          {busy ? status : wallet ? (graduated ? "Swap" : "Buy") : "Connect Kasware"}
+          {busy ? status : wallet ? (graduated ? "Swap" : side === "buy" ? "Buy" : "Sell") : "Connect Kasware"}
         </button>
       )}
       <div style={{ fontSize: 11.5, color: C.ashDim, marginTop: 12, lineHeight: 1.5, textAlign: "center" }}>
