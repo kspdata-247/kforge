@@ -290,6 +290,14 @@ function TradePanel({ t, wallet, onConnect }) {
     const q = parseInt(qty) || 0;
     if (!q) return null;
     if (!graduated) {
+      if (side === "sell") {
+        // refund for moving sold -> sold-q (mirror of the buy integral). Requires q <= sold.
+        if (q > t.sold) return { sellErr: `Only ${t.sold} sold on curve` };
+        const s = t.sold;
+        const refund = q*t.base + t.slope*((s - q)*q + (q*(q-1))/2);
+        const fee = Math.floor(refund * t.feeBps / 10000);
+        return { refund, fee, payout: refund - fee, tokIn: q };
+      }
       const cost = curveCost(t.base, t.slope, t.sold, q);
       const fee = Math.floor(cost * t.feeBps / 10000);
       const burn = Math.floor(q / 100);
@@ -353,8 +361,8 @@ function TradePanel({ t, wallet, onConnect }) {
     <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: 22 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
         <span style={{ fontSize: 15, fontWeight: 700, color: C.bone }}>
-          {graduated ? "Swap" : "Buy on curve"}</span>
-        {graduated && (
+          {graduated ? "Swap" : side === "buy" ? "Buy on curve" : "Sell to curve"}</span>
+        {(
           <div style={{ display: "flex", background: C.panel2, borderRadius: 8, padding: 3, gap: 2 }}>
             {["buy", "sell"].map((s) => (
               <button key={s} onClick={() => setSide(s)} style={{
@@ -370,7 +378,7 @@ function TradePanel({ t, wallet, onConnect }) {
 
       <label style={{ fontSize: 11, color: C.ash, textTransform: "uppercase",
         letterSpacing: "0.06em" }}>
-        {!graduated ? "Tokens to buy" : side === "buy" ? "KAS in (sompi)" : "Tokens in"}
+        {!graduated ? (side === "buy" ? "Tokens to buy" : "Tokens to sell") : side === "buy" ? "KAS in (sompi)" : "Tokens in"}
       </label>
       <input value={qty} onChange={(e) => setQty(e.target.value.replace(/[^0-9]/g, ""))}
         placeholder="0" inputMode="numeric" style={{
@@ -382,7 +390,19 @@ function TradePanel({ t, wallet, onConnect }) {
         onFocus={(e) => (e.target.style.borderColor = C.jadeDim)}
         onBlur={(e) => (e.target.style.borderColor = C.line)} />
 
-      {preview && !graduated && (
+      {preview && !graduated && side === "sell" && (
+        <div style={{ display: "grid", gap: 9, marginBottom: 18 }}>
+          {preview.sellErr ? (
+            <Row k="—" v={preview.sellErr} dim />
+          ) : (<>
+            <Row k="You sell" v={`${fmtTokens(preview.tokIn)} ${t.ticker}`} />
+            <Row k="Refund" v={`${kas(preview.refund)} KAS`} />
+            <Row k="Protocol fee (1%)" v={`${kas(preview.fee)} KAS`} dim />
+            <Row k="You receive" v={`${kas(preview.payout)} KAS`} accent />
+          </>)}
+        </div>
+      )}
+      {preview && !graduated && side === "buy" && (
         <div style={{ display: "grid", gap: 9, marginBottom: 18 }}>
           <Row k="Cost" v={`${kas(preview.cost)} KAS`} />
           <Row k="Protocol fee (1%)" v={`${kas(preview.fee)} KAS`} dim />
