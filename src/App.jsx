@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { sellPskt, submitSigned, buyDeposit, buyExecute, getTokens, hasApi, getTrades } from "./api";
+import { sellPskt, sellExecute, submitSigned, buyDeposit, buyExecute, getTokens, hasApi, getTrades } from "./api";
 
 // Convert our backend "PSKB"+hex bundle into the Kasware signPskt txJsonString schema.
 // fundingIndex = the input the wallet signs (buy: 2; sell: last input).
@@ -318,20 +318,12 @@ function TradePanel({ t, wallet, onConnect }) {
     try {
       setBusy(true); setStatus("Building transaction…");
       if (side === "sell") {
-        // sellerBalance must be sourced from the wallet (KCC20 amount is baked into the token address)
+        // Keyless sell: seller tokens are itype=0x02 (covenant-owned), so the server assembles + broadcasts
+        // the sell tx with no wallet signature. The seller just clicks.
         const sellerBalance = getBalance(wallet, t.rungCovId);
         if (!sellerBalance || sellerBalance < q * 1_000_000) { setStatus("Not enough tracked balance to sell"); setBusy(false); return; }
-        const { pskt } = await sellPskt({ tokenId: t.rungCovId, qty: q, seller: wallet, sellerBalance });
-        setStatus("Awaiting wallet signature…");
-        // sell funding input is the LAST input; determine its index from the decoded pskt
-        const _hex = pskt.startsWith("PSKB") ? pskt.slice(4) : pskt;
-        const _raw = new TextDecoder().decode(Uint8Array.from(_hex.match(/../g).map((b)=>parseInt(b,16))));
-        const _n = JSON.parse(_raw)[0].inputs.length;
-        const _fund = _n - 1;
-        const txJsonString = await toKaswareTx(pskt, wallet, _fund);
-        const signed = await window.kasware.signPskt({ txJsonString, options: { signInputs: [{ index: _fund, sighashType: 129 }] } });
-        setStatus("Broadcasting…");
-        const { txid } = await submitSigned("/sell/submit", { tokenId: t.rungCovId, qty: q, seller: wallet, sellerBalance, signedPskt: signed });
+        setStatus("Selling…");
+        const { txid } = await sellExecute({ tokenId: t.rungCovId, qty: q, buyer: wallet });
         addBalance(wallet, t.rungCovId, -(q * 1_000_000));
         setStatus(`Confirmed — ${txid.slice(0,10)}…`);
       } else {
