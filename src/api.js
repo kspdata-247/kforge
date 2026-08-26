@@ -84,3 +84,9 @@ export async function getStats(id, tf = "1d") {
   if (!r.ok) throw new Error(`stats ${r.status}`);
   return r.json();
 }
+
+export async function getHoldings(tokenId, wallet) {
+  const r = await fetch(`${BASE}/holdings/${tokenId}/${wallet}`);
+  if (!r.ok) throw new Error(`holdings ${r.status}`);
+  return r.json(); // { tokenId, wallet, balanceRaw }
+}

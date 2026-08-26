@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { sellPskt, sellExecute, sellDeposit, submitSigned, buyDeposit, buyExecute, getTokens, hasApi, getTrades } from "./api";
+import { sellPskt, sellExecute, sellDeposit, submitSigned, buyDeposit, buyExecute, getTokens, hasApi, getTrades, getHoldings } from "./api";
 
 // Convert our backend "PSKB"+hex bundle into the Kasware signPskt txJsonString schema.
 // fundingIndex = the input the wallet signs (buy: 2; sell: last input).
@@ -285,6 +285,12 @@ function TradePanel({ t, wallet, onConnect }) {
   const [side, setSide] = useState("buy"); // buy | sell for pool
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
+  const [holdings, setHoldings] = useState(null); // on-chain balance (raw)
+  const refreshHoldings = React.useCallback(() => {
+    if (!wallet || !t?.rungCovId) { setHoldings(null); return; }
+    getHoldings(t.rungCovId, wallet).then(r => setHoldings(r.balanceRaw)).catch(() => setHoldings(null));
+  }, [wallet, t]);
+  useEffect(() => { refreshHoldings(); }, [refreshHoldings]);
 
   const preview = useMemo(() => {
     const q = parseInt(qty) || 0;
@@ -329,8 +335,8 @@ function TradePanel({ t, wallet, onConnect }) {
         // Ownership sell (Model A): the seller's tokens are itype=0x01 owned by a SellAuth covenant that
         // binds proceeds to their address. To sell, they fund a small SellAuth proof deposit (v0 send),
         // then the server assembles + broadcasts the sell. Proceeds can ONLY go to the seller.
-        const sellerBalance = getBalance(wallet, t.rungCovId);
-        if (!sellerBalance || sellerBalance < q * 1_000_000) { setStatus("Not enough tracked balance to sell"); setBusy(false); return; }
+        const sellerBalance = (holdings != null ? holdings : getBalance(wallet, t.rungCovId));
+        if (!sellerBalance || sellerBalance < q * 1_000_000) { setStatus("Not enough balance to sell"); setBusy(false); return; }
         const { depositAddr, costSompi } = await sellDeposit({ tokenId: t.rungCovId, qty: q, buyer: wallet });
         setStatus("Awaiting wallet signature…");
         await window.kasware.sendKaspa(depositAddr, Number(costSompi));
@@ -342,7 +348,7 @@ function TradePanel({ t, wallet, onConnect }) {
         }
         if (!txid) throw new Error("sell not completed: " + (lastErr?.message || "proof deposit not seen yet — it may still settle"));
         addBalance(wallet, t.rungCovId, -(q * 1_000_000));
-        setStatus(`Confirmed — ${txid.slice(0,10)}…`);
+        setStatus(`Confirmed — ${txid.slice(0,10)}…`); setTimeout(refreshHoldings, 4000);
       } else {
         // Two-tx trustless buy: (1) pay exact cost into the deposit covenant via a plain v0 send, (2) server broadcasts the covenant buy tx.
         const { depositAddr, costSompi } = await buyDeposit({ tokenId: t.rungCovId, qty: q, buyer: wallet });
@@ -357,7 +363,7 @@ function TradePanel({ t, wallet, onConnect }) {
         }
         if (!txid) throw new Error("buy not completed: " + (lastErr?.message || "deposit not seen — it may still settle; check your wallet shortly"));
         addBalance(wallet, t.rungCovId, (q - Math.floor(q/100)) * 1_000_000);
-        setStatus(`Confirmed — ${txid.slice(0,10)}…`);
+        setStatus(`Confirmed — ${txid.slice(0,10)}…`); setTimeout(refreshHoldings, 4000);
       }
     } catch (e) {
       setStatus(`Error: ${e.message || e}`);
@@ -389,6 +395,11 @@ function TradePanel({ t, wallet, onConnect }) {
         letterSpacing: "0.06em" }}>
         {!graduated ? (side === "buy" ? "Tokens to buy" : "Tokens to sell") : side === "buy" ? "KAS in (sompi)" : "Tokens in"}
       </label>
+      {wallet && holdings != null && holdings > 0 && (
+        <div style={{ fontSize: 11, color: C.jade, marginTop: 4, fontFamily: "'JetBrains Mono',monospace" }}>
+          You hold: {fmtTokens(Math.floor(holdings / 1_000_000))} {t.ticker}
+        </div>
+      )}
       <input value={qty} onChange={(e) => setQty(e.target.value.replace(/[^0-9]/g, ""))}
         placeholder="0" inputMode="numeric" style={{
           width: "100%", boxSizing: "border-box", marginTop: 7, marginBottom: 16,
