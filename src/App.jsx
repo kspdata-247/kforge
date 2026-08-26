@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { sellPskt, sellExecute, submitSigned, buyDeposit, buyExecute, getTokens, hasApi, getTrades } from "./api";
+import { sellPskt, sellExecute, sellDeposit, submitSigned, buyDeposit, buyExecute, getTokens, hasApi, getTrades } from "./api";
 
 // Convert our backend "PSKB"+hex bundle into the Kasware signPskt txJsonString schema.
 // fundingIndex = the input the wallet signs (buy: 2; sell: last input).
@@ -326,12 +326,21 @@ function TradePanel({ t, wallet, onConnect }) {
     try {
       setBusy(true); setStatus("Building transaction…");
       if (side === "sell") {
-        // Keyless sell: seller tokens are itype=0x02 (covenant-owned), so the server assembles + broadcasts
-        // the sell tx with no wallet signature. The seller just clicks.
+        // Ownership sell (Model A): the seller's tokens are itype=0x01 owned by a SellAuth covenant that
+        // binds proceeds to their address. To sell, they fund a small SellAuth proof deposit (v0 send),
+        // then the server assembles + broadcasts the sell. Proceeds can ONLY go to the seller.
         const sellerBalance = getBalance(wallet, t.rungCovId);
         if (!sellerBalance || sellerBalance < q * 1_000_000) { setStatus("Not enough tracked balance to sell"); setBusy(false); return; }
-        setStatus("Selling…");
-        const { txid } = await sellExecute({ tokenId: t.rungCovId, qty: q, buyer: wallet });
+        const { depositAddr, costSompi } = await sellDeposit({ tokenId: t.rungCovId, qty: q, buyer: wallet });
+        setStatus("Awaiting wallet signature…");
+        await window.kasware.sendKaspa(depositAddr, Number(costSompi));
+        let txid = null; let lastErr = null;
+        for (let i = 0; i < 40; i++) {
+          setStatus(`Confirming sell… (${i * 2}s)`);
+          try { const res = await sellExecute({ tokenId: t.rungCovId, qty: q, buyer: wallet }); txid = res.txid; break; }
+          catch (e) { lastErr = e; await new Promise(r => setTimeout(r, 2000)); }
+        }
+        if (!txid) throw new Error("sell not completed: " + (lastErr?.message || "proof deposit not seen yet — it may still settle"));
         addBalance(wallet, t.rungCovId, -(q * 1_000_000));
         setStatus(`Confirmed — ${txid.slice(0,10)}…`);
       } else {

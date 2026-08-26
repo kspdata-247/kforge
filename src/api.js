@@ -49,6 +49,14 @@ export async function sellExecute(body) {
   if (!r.ok) throw new Error(`sell/execute ${r.status}`);
   return r.json();
 }
+
+export async function sellDeposit(body) {
+  const r = await fetch(`${BASE}/sell/deposit`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`sell/deposit ${r.status}`);
+  return r.json();
+}
 export async function submitSigned(path, body) {
   const r = await fetch(`${BASE}${path}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
