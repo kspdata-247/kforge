@@ -90,3 +90,21 @@ export async function getHoldings(tokenId, wallet) {
   if (!r.ok) throw new Error(`holdings ${r.status}`);
   return r.json(); // { tokenId, wallet, balanceRaw }
 }
+
+export async function graduate(tokenId) {
+  const r = await fetch(`${BASE}/graduate/${tokenId}`, { method: "POST" });
+  if (!r.ok) throw new Error(`graduate ${r.status}`);
+  return r.json();
+}
+export async function swapDeposit(body) {
+  const r = await fetch(`${BASE}/swap/deposit`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`swap/deposit ${r.status}`);
+  return r.json();
+}
+export async function swapExecute(body) {
+  const r = await fetch(`${BASE}/swap/execute`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`swap/execute ${r.status}`);
+  return r.json();
+}

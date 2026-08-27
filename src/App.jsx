@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { sellPskt, sellExecute, sellDeposit, submitSigned, buyDeposit, buyExecute, getTokens, hasApi, getTrades, getHoldings } from "./api";
+import { sellPskt, sellExecute, sellDeposit, submitSigned, buyDeposit, buyExecute, getTokens, hasApi, getTrades, getHoldings, graduate, swapDeposit, swapExecute } from "./api";
 
 // Convert our backend "PSKB"+hex bundle into the Kasware signPskt txJsonString schema.
 // fundingIndex = the input the wallet signs (buy: 2; sell: last input).
@@ -281,6 +281,7 @@ function TokenCard({ t, onOpen, unit = "kas" }) {
 /* ============================ Trade Panel ================================= */
 function TradePanel({ t, wallet, onConnect }) {
   const graduated = t.phase === "Graduated";
+  const terminal = !graduated && t.sold >= t.curveSupply;   // fully sold, ready to graduate
   const [qty, setQty] = useState(graduated ? "" : "200");
   const [side, setSide] = useState("buy"); // buy | sell for pool
   const [busy, setBusy] = useState(false);
@@ -324,9 +325,37 @@ function TradePanel({ t, wallet, onConnect }) {
     }
   }, [qty, side, t, graduated]);
 
+  async function doGraduate() {
+    try {
+      setBusy(true); setStatus("Graduating to AMM…");
+      const res = await graduate(t.rungCovId);
+      setStatus(`Graduated — pool live (${(res.txid||"").slice(0,10)}…)`);
+      setTimeout(() => window.location.reload(), 4000);
+    } catch (e) { setStatus(`Graduate failed: ${e.message || e}`); } finally { setBusy(false); }
+  }
   async function act() {
     if (!wallet) { onConnect(); return; }
-    if (graduated) { setStatus("Swap coming soon"); return; } // sell/swap wired after buy proven
+    if (graduated) {
+      // AMM swap (direction 0: KAS -> token). Mirrors buy: deposit KAS (v0 send), server assembles the
+      // keyless pool swap, swapper receives itype=0x01 owned tokens.
+      const addKas = parseInt(qty, 10);
+      if (!addKas || addKas <= 0) { setStatus("Enter KAS amount (sompi)"); return; }
+      try {
+        setBusy(true); setStatus("Building swap…");
+        const { depositAddr, costSompi } = await swapDeposit({ tokenId: t.rungCovId, addKas, buyer: wallet });
+        setStatus("Awaiting wallet signature…");
+        await window.kasware.sendKaspa(depositAddr, Number(costSompi));
+        let txid = null; let lastErr = null;
+        for (let i = 0; i < 40; i++) {
+          setStatus(`Confirming swap… (${i * 2}s)`);
+          try { const res = await swapExecute({ tokenId: t.rungCovId, addKas, buyer: wallet }); txid = res.txid; break; }
+          catch (e) { lastErr = e; await new Promise(r => setTimeout(r, 2000)); }
+        }
+        if (!txid) throw new Error("swap not completed: " + (lastErr?.message || "deposit not seen yet — it may still settle"));
+        setStatus(`Swapped — ${txid.slice(0,10)}…`); setTimeout(refreshHoldings, 4000);
+      } catch (e) { setStatus(`Error: ${e.message || e}`); } finally { setBusy(false); }
+      return;
+    }
     const q = parseInt(qty, 10);
     if (!q || q <= 0) { setStatus("Enter a quantity"); return; }
     try {
@@ -454,7 +483,7 @@ function TradePanel({ t, wallet, onConnect }) {
             padding: "8px 16px", borderRadius: 8, cursor: "pointer", fontSize: 13 }}>Done</button>
         </div>
       ) : (
-        <button onClick={act} disabled={busy} style={{
+        <button onClick={terminal ? doGraduate : act} disabled={busy} style={{
           width: "100%", padding: "14px", borderRadius: 11, border: "none",
           cursor: busy ? "default" : "pointer", fontSize: 15, fontWeight: 700,
           color: C.base, background: busy ? C.ashDim
@@ -464,7 +493,7 @@ function TradePanel({ t, wallet, onConnect }) {
         }}
           onMouseEnter={(e) => !busy && (e.currentTarget.style.filter = "brightness(1.08)")}
           onMouseLeave={(e) => (e.currentTarget.style.filter = "none")}>
-          {busy ? status : wallet ? (graduated ? "Swap" : side === "buy" ? "Buy" : "Sell") : "Connect Kasware"}
+          {busy ? status : wallet ? (terminal ? "Graduate to AMM" : graduated ? "Swap" : side === "buy" ? "Buy" : "Sell") : "Connect Kasware"}
         </button>
       )}
       <div style={{ fontSize: 11.5, color: C.ashDim, marginTop: 12, lineHeight: 1.5, textAlign: "center" }}>
