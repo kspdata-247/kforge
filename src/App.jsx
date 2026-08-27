@@ -282,7 +282,7 @@ function TokenCard({ t, onOpen, unit = "kas" }) {
 function TradePanel({ t, wallet, onConnect }) {
   const graduated = t.phase === "Graduated";
   const terminal = !graduated && t.sold >= t.curveSupply;   // fully sold, ready to graduate
-  const [qty, setQty] = useState(graduated ? "" : "200");
+  const [qty, setQty] = useState(graduated ? "" : String(Math.min(200, Math.max(1, (t.curveSupply||800) - (t.sold||0)))));
   const [side, setSide] = useState("buy"); // buy | sell for pool
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
