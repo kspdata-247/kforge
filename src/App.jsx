@@ -689,6 +689,11 @@ function fromApi(v) {
   return {
     id: v.id, name: v.name || "Unnamed", ticker: v.ticker || "",
     desc: (v.descriptor && v.descriptor.desc) || "On-chain token on KForge.",
+    image: v.image || "",
+    x: (v.descriptor && v.descriptor.x) || "",
+    tg: (v.descriptor && v.descriptor.tg) || "",
+    web: (v.descriptor && v.descriptor.web) || "",
+    creatorWallet: (v.descriptor && v.descriptor.creator_wallet) || "",
     rungCovId: v.rung_cov_id, launchTxid: v.launch_txid,
     phase: v.phase, sold: v.sold, curveSupply: v.curve_supply, poolReserve: Math.round(v.pool_reserve / 1e6),
     accumulated: v.accumulated, poolKas: v.pool_kas, poolTok: Math.round(v.pool_tok / 1e6), burned: Math.round(v.burned / 1e6),
