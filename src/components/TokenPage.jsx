@@ -5,6 +5,7 @@ import {
 } from "../ui";
 import { TokenAvatar, Stat, CopyButton, PhasePill, ProgressBar, Row } from "./Bits";
 import TradePanel from "./TradePanel";
+import { StatsPanel, HoldersPanel, TransactionsPanel } from "./SidePanels";
 import { getTrades } from "../api";
 import Chart from "../Chart.jsx";
 
@@ -113,7 +114,7 @@ export default function TokenPage({ t, wallet, onConnect, onBack, onRefresh }) {
           {/* stats / trades tabs */}
           <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: 18 }}>
             <div style={{ display: "flex", gap: 4, marginBottom: 16 }}>
-              {[["stats", "Stats"], ["trades", `Trades${trades.length ? ` (${trades.length})` : ""}`]].map(([k, l]) => (
+              {[["stats", "Stats"]].map(([k, l]) => (
                 <button key={k} onClick={() => setTab(k)} style={{
                   fontSize: 13, fontWeight: 600, padding: "6px 14px", borderRadius: 8, border: "none",
                   cursor: "pointer",
@@ -154,8 +155,13 @@ export default function TokenPage({ t, wallet, onConnect, onBack, onRefresh }) {
         </div>
 
         {/* right column: trade panel */}
-        <div style={{ position: "sticky", top: 88 }}>
-          <TradePanel t={t} wallet={wallet} onConnect={onConnect} onDone={onRefresh} />
+        <div>
+          <div style={{ position: "sticky", top: 88 }}>
+            <TradePanel t={t} wallet={wallet} onConnect={onConnect} onDone={onRefresh} />
+          </div>
+          <StatsPanel tokenId={t.id} />
+          <HoldersPanel tokenId={t.id} ticker={t.ticker} wallet={wallet} />
+          <TransactionsPanel tokenId={t.id} ticker={t.ticker} />
         </div>
       </div>
     </div>
