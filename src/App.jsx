@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { sellPskt, sellExecute, sellDeposit, submitSigned, buyDeposit, buyExecute, getTokens, hasApi, getTrades, getHoldings, graduate, swapDeposit, swapExecute } from "./api";
+import { sellPskt, sellExecute, sellDeposit, submitSigned, buyDeposit, buyExecute, getTokens, hasApi, getTrades, getHoldings, graduate, swapDeposit, swapExecute, API_BASE } from "./api";
 
 // Convert our backend "PSKB"+hex bundle into the Kasware signPskt txJsonString schema.
 // fundingIndex = the input the wallet signs (buy: 2; sell: last input).
@@ -219,10 +219,12 @@ function Stat({ label, value, sub, mono }) {
 /* token identity avatar: uploaded image if present, else neutral DefaultToken.
    The rung-ladder becomes a small progress badge in the corner. */
 function TokenAvatar({ t, size = 92 }) {
-  // uploaded image if present (resolve ipfs://), else the KForge anvil default.
-  const img = t.image && t.image.startsWith("ipfs://")
-    ? `https://ipfs.io/ipfs/${t.image.slice(7)}`
-    : t.image || "/default-token.png";
+  // uploaded image if present, else the KForge anvil default.
+  // legacy ipfs:// descriptors still resolve via gateway; new ones are API-served.
+  const img = !t.image ? "/default-token.png"
+    : t.image.startsWith("ipfs://") ? `https://ipfs.io/ipfs/${t.image.slice(7)}`
+    : t.image.startsWith("http") ? t.image
+    : `${API_BASE}/img/${t.image}`;
   return (
     <div style={{ width: size, height: size, borderRadius: size * 0.22, overflow: "hidden",
       border: `1px solid ${C.line}`, background: C.base, flexShrink: 0 }}>

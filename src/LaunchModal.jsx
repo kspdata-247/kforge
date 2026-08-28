@@ -79,7 +79,9 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
   React.useEffect(() => { if (wallet && !creatorWallet) setCreatorWallet(wallet); }, [wallet]);
   const fileRef = useRef(null);
 
-  const valid = name.trim().length >= 2 && ticker.trim().length >= 1 && /^kaspa(test)?:/.test(creatorWallet.trim());
+  // a picked-but-unuploaded image must not be silently dropped: block until it resolves.
+  const imgBlocked = !!avatar && !avatar.cid;
+  const valid = name.trim().length >= 2 && ticker.trim().length >= 1 && /^kaspa(test)?:/.test(creatorWallet.trim()) && !imgBlocked;
 
   async function onPickFile(e) {
     const file = e.target.files?.[0];
@@ -100,7 +102,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
         setAvatar({ preview, cid, uploading: false });
       } catch (err) {
         console.warn("avatar upload failed:", err);
-        setAvatar({ preview, uploading: false, error: true });
+        setAvatar({ preview, uploading: false, error: String(err?.message || err) });
       }
     }
   }
@@ -112,7 +114,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
     try {
       const body = {
         name: name.trim(), ticker: ticker.trim(), desc: desc.trim(),
-        cid: avatar?.cid || "", x: x.trim(), web: web.trim(),
+        cid: avatar?.cid || "", x: x.trim(), tg: tg.trim(), web: web.trim(),
         creatorWallet: creatorWallet.trim(),
       };
       const r = await fetch(`${apiBase}/launch`, {
@@ -177,8 +179,8 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
           <div>
             <div style={{ fontSize: 13.5, fontWeight: 600, color: C.bone }}>Token image</div>
             <div style={{ fontSize: 12, color: C.ash, marginTop: 2, lineHeight: 1.5 }}>
-              {avatar?.cid ? "Pinned to IPFS ✓" : avatar?.error ? "Upload failed — will use default"
-                : "Optional — stored on IPFS."}
+              {avatar?.cid ? "Uploaded ✓" : avatar?.error ? "Upload failed — retry or remove the image"
+                : "Optional."}
             </div>
             <button onClick={() => fileRef.current?.click()} style={{
               marginTop: 8, background: "none", border: `1px solid ${C.line}`, color: C.bone,
@@ -221,7 +223,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
           background: valid ? `linear-gradient(180deg,${C.amberLight},${C.amberDeep})` : C.ashDim,
           boxShadow: valid ? `0 0 24px ${C.amberDim}` : "none",
         }}>
-          {busy ? (status || "Forging…") : avatar?.uploading ? "Pinning image…" : "Launch on curve"}
+          {busy ? (status || "Forging…") : avatar?.uploading ? "Uploading image…" : avatar?.error ? "Fix the image to continue" : "Launch on curve"}
         </button>
       </div>
     </div>

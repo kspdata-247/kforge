@@ -1,5 +1,6 @@
 // KForge API client. Set VITE_API_BASE in Vercel env (e.g. https://api.kforge.xyz).
 const BASE = import.meta.env.VITE_API_BASE || "";
+export const API_BASE = BASE;
 
 export async function getTokens() {
   if (!BASE) return null; // no API configured -> caller uses mock
