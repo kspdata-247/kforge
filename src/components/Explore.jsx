@@ -1,0 +1,243 @@
+import React, { useState, useMemo } from "react";
+import {
+  C, MONO, fmtTokens, fmtKas, fmtPricePerToken, spotPricePerToken, marketCap,
+  progress, toTokens, timeAgo,
+} from "../ui";
+import { TokenAvatar, PhasePill, ProgressBar } from "./Bits";
+
+const FILTERS = [
+  ["all", "All"],
+  ["curve", "On curve"],
+  ["ready", "Ready to graduate"],
+  ["pool", "Pools"],
+];
+
+const SORTS = [
+  ["mcap", "Market cap"],
+  ["progress", "Progress"],
+  ["raised", "KAS raised"],
+  ["price", "Price"],
+  ["new", "Newest"],
+];
+
+export default function Explore({ tokens, loading, onOpen, onForge }) {
+  const [mode, setMode] = useState("table"); // table is the DEFAULT
+  const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState("mcap");
+  const [q, setQ] = useState("");
+
+  const shown = useMemo(() => {
+    let rows = tokens.filter((t) => {
+      const graduated = t.phase === "Graduated";
+      const ready = !graduated && t.sold >= t.curveSupply;
+      if (filter === "curve") return !graduated && !ready;
+      if (filter === "ready") return ready;
+      if (filter === "pool") return graduated;
+      return true;
+    });
+    if (q.trim()) {
+      const s = q.trim().toLowerCase();
+      rows = rows.filter(
+        (t) => t.name.toLowerCase().includes(s) || t.ticker.toLowerCase().includes(s)
+      );
+    }
+    const by = {
+      mcap: (a, b) => marketCap(b) - marketCap(a),
+      progress: (a, b) => progress(b) - progress(a),
+      raised: (a, b) => (b.accumulated || 0) - (a.accumulated || 0),
+      price: (a, b) => spotPricePerToken(b) - spotPricePerToken(a),
+      new: (a, b) => 0,
+    }[sort];
+    return [...rows].sort(by);
+  }, [tokens, filter, sort, q]);
+
+  return (
+    <div>
+      {/* controls */}
+      <div style={{
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        gap: 12, marginBottom: 18, flexWrap: "wrap",
+      }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          {FILTERS.map(([k, l]) => (
+            <button key={k} onClick={() => setFilter(k)} style={{
+              fontSize: 13, fontWeight: 600, padding: "7px 13px", borderRadius: 8,
+              border: `1px solid ${filter === k ? C.jadeDim : "transparent"}`, cursor: "pointer",
+              background: filter === k ? C.jadeDim : C.panel,
+              color: filter === k ? C.jade : C.ash,
+            }}>{l}</button>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…"
+            style={{
+              background: C.panel, border: `1px solid ${C.line}`, borderRadius: 8,
+              color: C.bone, fontSize: 13, padding: "7px 12px", outline: "none", width: 150,
+            }} />
+          <select value={sort} onChange={(e) => setSort(e.target.value)} style={{
+            background: C.panel, border: `1px solid ${C.line}`, borderRadius: 8,
+            color: C.ash, fontSize: 13, padding: "7px 10px", outline: "none", cursor: "pointer",
+          }}>
+            {SORTS.map(([k, l]) => <option key={k} value={k} style={{ background: C.panel }}>{l}</option>)}
+          </select>
+          <div style={{ display: "flex", background: C.panel, borderRadius: 8, padding: 3, gap: 2 }}>
+            {[["table", "Table"], ["grid", "Grid"]].map(([k, l]) => (
+              <button key={k} onClick={() => setMode(k)} style={{
+                fontSize: 12.5, fontWeight: 600, padding: "6px 12px", borderRadius: 6,
+                border: "none", cursor: "pointer",
+                background: mode === k ? C.line : "transparent",
+                color: mode === k ? C.bone : C.ash,
+              }}>{l}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {loading ? (
+        <Empty>Loading tokens…</Empty>
+      ) : shown.length === 0 ? (
+        <Empty>
+          No tokens here yet.{" "}
+          <button onClick={onForge} style={{
+            background: "none", border: "none", color: C.jade, cursor: "pointer",
+            fontSize: "inherit", fontWeight: 600, padding: 0,
+          }}>Forge the first one →</button>
+        </Empty>
+      ) : mode === "table" ? (
+        <TokenTable rows={shown} onOpen={onOpen} />
+      ) : (
+        <TokenGrid rows={shown} onOpen={onOpen} />
+      )}
+    </div>
+  );
+}
+
+function Empty({ children }) {
+  return (
+    <div style={{
+      padding: 56, textAlign: "center", color: C.ash, fontSize: 14,
+      background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14,
+    }}>{children}</div>
+  );
+}
+
+/* ================================ TABLE =================================== */
+function TokenTable({ rows, onOpen }) {
+  const th = {
+    fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em",
+    fontWeight: 600, padding: "0 14px 10px", textAlign: "right", whiteSpace: "nowrap",
+  };
+  const td = {
+    padding: "13px 14px", textAlign: "right", fontFamily: MONO, fontSize: 13.5,
+    color: C.bone, whiteSpace: "nowrap",
+  };
+  return (
+    <div style={{
+      background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14, overflow: "hidden",
+    }}>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
+          <thead>
+            <tr style={{ borderBottom: `1px solid ${C.line}` }}>
+              <th style={{ ...th, textAlign: "left", paddingLeft: 18 }}>Token</th>
+              <th style={th}>Price</th>
+              <th style={th}>Market cap</th>
+              <th style={{ ...th, textAlign: "left", minWidth: 150 }}>Progress</th>
+              <th style={th}>KAS raised</th>
+              <th style={{ ...th, paddingRight: 18 }}>Phase</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((t, i) => {
+              const p = progress(t);
+              return (
+                <tr key={t.id} onClick={() => onOpen(t)} style={{
+                  cursor: "pointer",
+                  borderBottom: i === rows.length - 1 ? "none" : `1px solid ${C.line}`,
+                }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = C.panel2)}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+                  <td style={{ ...td, textAlign: "left", paddingLeft: 18 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                      <TokenAvatar t={t} size={36} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{
+                          fontFamily: "inherit", fontSize: 14.5, fontWeight: 700, color: C.bone,
+                          overflow: "hidden", textOverflow: "ellipsis", maxWidth: 190,
+                        }}>{t.name}</div>
+                        <div style={{ fontSize: 12, color: C.ash, fontFamily: MONO }}>${t.ticker}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td style={td}>{fmtPricePerToken(spotPricePerToken(t))}</td>
+                  <td style={td}>{fmtKas(marketCap(t), 0)}</td>
+                  <td style={{ ...td, textAlign: "left", minWidth: 150 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <div style={{ flex: 1, maxWidth: 110 }}><ProgressBar value={p} /></div>
+                      <span style={{ fontSize: 12, color: p >= 1 ? C.amber : C.ash, minWidth: 34 }}>
+                        {Math.round(p * 100)}%
+                      </span>
+                    </div>
+                  </td>
+                  <td style={td}>{fmtKas(t.accumulated, 0)}</td>
+                  <td style={{ ...td, paddingRight: 18 }}>
+                    <PhasePill phase={t.phase} sold={t.sold} curveSupply={t.curveSupply} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ================================ GRID ==================================== */
+function TokenGrid({ rows, onOpen }) {
+  return (
+    <div className="kf-grid" style={{
+      display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(240px,1fr))", gap: 14,
+    }}>
+      {rows.map((t) => {
+        const p = progress(t);
+        return (
+          <button key={t.id} onClick={() => onOpen(t)} style={{
+            background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14,
+            padding: 16, cursor: "pointer", textAlign: "left", display: "block", width: "100%",
+          }}
+            onMouseEnter={(e) => (e.currentTarget.style.borderColor = C.jadeDim)}
+            onMouseLeave={(e) => (e.currentTarget.style.borderColor = C.line)}>
+            <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 14 }}>
+              <TokenAvatar t={t} size={52} />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{
+                  fontSize: 15, fontWeight: 700, color: C.bone, marginBottom: 2,
+                  overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                }}>{t.name}</div>
+                <div style={{ fontSize: 12, color: C.ash, fontFamily: MONO }}>${t.ticker}</div>
+              </div>
+              <PhasePill phase={t.phase} sold={t.sold} curveSupply={t.curveSupply} />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+              <span style={{ fontSize: 11.5, color: C.ash }}>Market cap</span>
+              <span style={{ fontSize: 13, fontFamily: MONO, color: C.bone, fontWeight: 600 }}>
+                {fmtKas(marketCap(t), 0)} KAS
+              </span>
+            </div>
+            <ProgressBar value={p} />
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 7 }}>
+              <span style={{ fontSize: 11.5, color: C.ashDim }}>
+                {fmtTokens(toTokens(t.sold))} / {fmtTokens(toTokens(t.curveSupply))}
+              </span>
+              <span style={{ fontSize: 11.5, color: p >= 1 ? C.amber : C.ash }}>
+                {Math.round(p * 100)}%
+              </span>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

@@ -1,0 +1,211 @@
+import React, { useState, useEffect } from "react";
+import {
+  C, MONO, fmtTokens, fmtKas, fmtFull, fmtPricePerToken, spotPricePerToken,
+  marketCap, progress, toTokens, shortHash, EXPLORER_TX, TOTAL_SUPPLY,
+} from "../ui";
+import { TokenAvatar, Stat, CopyButton, PhasePill, ProgressBar, Row } from "./Bits";
+import TradePanel from "./TradePanel";
+import { getTrades } from "../api";
+import Chart from "../Chart.jsx";
+
+export default function TokenPage({ t, wallet, onConnect, onBack, onRefresh }) {
+  const [tab, setTab] = useState("stats");
+  const [trades, setTrades] = useState([]);
+  const graduated = t.phase === "Graduated";
+  const p = progress(t);
+
+  useEffect(() => {
+    let dead = false;
+    const load = () =>
+      getTrades(t.rungCovId)
+        .then((r) => { if (!dead && Array.isArray(r)) setTrades(r); })
+        .catch(() => {});
+    load();
+    const iv = setInterval(load, 15000);
+    return () => { dead = true; clearInterval(iv); };
+  }, [t.rungCovId]);
+
+  return (
+    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "0 24px 80px" }}>
+      <button onClick={onBack} style={{
+        background: "none", border: "none", color: C.ash, cursor: "pointer",
+        fontSize: 13.5, padding: "0 0 18px", display: "flex", alignItems: "center", gap: 6,
+      }}>← Explore</button>
+
+      {/* ---------------------------- header strip ---------------------------- */}
+      <div style={{
+        background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16,
+        padding: 20, marginBottom: 16, display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap",
+      }}>
+        <TokenAvatar t={t} size={68} />
+        <div style={{ flex: 1, minWidth: 220 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4, flexWrap: "wrap" }}>
+            <h1 style={{ fontSize: 24, fontWeight: 800, color: C.bone, margin: 0, letterSpacing: "-0.02em" }}>
+              {t.name}
+            </h1>
+            <span style={{ fontSize: 15, color: C.ash, fontFamily: MONO }}>${t.ticker}</span>
+            <PhasePill phase={t.phase} sold={t.sold} curveSupply={t.curveSupply} />
+          </div>
+          {t.desc && (
+            <p style={{ fontSize: 13.5, color: C.ash, margin: "0 0 10px", lineHeight: 1.5, maxWidth: 560 }}>
+              {t.desc}
+            </p>
+          )}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <CopyButton text={t.rungCovId} label={`id ${shortHash(t.rungCovId)}`} />
+            {t.launchTxid && (
+              <a href={EXPLORER_TX + t.launchTxid} target="_blank" rel="noreferrer" style={{
+                fontSize: 11.5, fontFamily: MONO, color: C.ash, textDecoration: "none",
+                border: `1px solid ${C.line}`, padding: "4px 9px", borderRadius: 7,
+              }}>launch tx ↗</a>
+            )}
+            {t.x && <SocialLink href={t.x} label="X" />}
+            {t.tg && <SocialLink href={t.tg} label="Telegram" />}
+            {t.web && <SocialLink href={t.web} label="Website" />}
+          </div>
+        </div>
+        <div style={{ textAlign: "right", minWidth: 150 }}>
+          <div style={{ fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+            Market cap
+          </div>
+          <div style={{ fontSize: 26, fontWeight: 800, fontFamily: MONO, color: C.bone, letterSpacing: "-0.03em" }}>
+            {fmtKas(marketCap(t), 0)}
+          </div>
+          <div style={{ fontSize: 12, color: C.ash }}>KAS · fully diluted</div>
+        </div>
+      </div>
+
+      {/* ---------------------------- main grid ---------------------------- */}
+      <div className="kf-detail-grid" style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 16, alignItems: "start" }}>
+        <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
+          {/* chart */}
+          <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: 18 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 14 }}>
+              <span style={{ fontSize: 14, fontWeight: 700, color: C.bone }}>
+                {graduated ? "Pool price" : "Bonding curve"}
+              </span>
+              <span style={{ fontSize: 13, fontFamily: MONO, color: C.jade }}>
+                {fmtPricePerToken(spotPricePerToken(t))} KAS
+                <span style={{ color: C.ashDim, fontSize: 11.5 }}> / {t.ticker}</span>
+              </span>
+            </div>
+            <Chart tokenId={t.id} token={t} />
+          </div>
+
+          {/* progress to graduation */}
+          {!graduated && (
+            <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: 18 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+                <span style={{ fontSize: 14, fontWeight: 700, color: C.bone }}>Progress to graduation</span>
+                <span style={{ fontSize: 13, fontFamily: MONO, color: p >= 1 ? C.amber : C.jade }}>
+                  {fmtFull(toTokens(t.sold))} / {fmtFull(toTokens(t.curveSupply))} {t.ticker}
+                </span>
+              </div>
+              <ProgressBar value={p} height={9} />
+              <p style={{ fontSize: 12.5, color: C.ash, lineHeight: 1.55, margin: "12px 0 0" }}>
+                When all {fmtTokens(toTokens(t.curveSupply))} {t.ticker} sell, the{" "}
+                {fmtKas(t.accumulated)} KAS raised so far casts automatically into an ownerless
+                AMM pool alongside the reserved {fmtTokens(TOTAL_SUPPLY - toTokens(t.curveSupply))} {t.ticker}.
+              </p>
+            </div>
+          )}
+
+          {/* stats / trades tabs */}
+          <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: 18 }}>
+            <div style={{ display: "flex", gap: 4, marginBottom: 16 }}>
+              {[["stats", "Stats"], ["trades", `Trades${trades.length ? ` (${trades.length})` : ""}`]].map(([k, l]) => (
+                <button key={k} onClick={() => setTab(k)} style={{
+                  fontSize: 13, fontWeight: 600, padding: "6px 14px", borderRadius: 8, border: "none",
+                  cursor: "pointer",
+                  background: tab === k ? C.line : "transparent",
+                  color: tab === k ? C.bone : C.ash,
+                }}>{l}</button>
+              ))}
+            </div>
+
+            {tab === "stats" ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12 }}>
+                <Stat label="Price" value={fmtPricePerToken(spotPricePerToken(t))} sub={`KAS per ${t.ticker}`} accent />
+                <Stat label="Market cap" value={fmtKas(marketCap(t), 0)} sub="KAS, fully diluted" />
+                <Stat label="KAS raised" value={fmtKas(t.accumulated, 0)} sub="held by the curve" />
+                <Stat label="Sold" value={fmtTokens(toTokens(t.sold))} sub={`of ${fmtTokens(toTokens(t.curveSupply))} on curve`} />
+                <Stat label="Total supply" value={fmtTokens(TOTAL_SUPPLY)} sub="fixed, mint authority dead" />
+                {t.burned > 0 && <Stat label="Burned" value={fmtTokens(t.burned)} sub="1% of every buy" />}
+                {graduated && <Stat label="Pool liquidity" value={`${fmtKas(t.poolKas, 0)} KAS`} sub={`+ ${fmtTokens(t.poolTok)} ${t.ticker}`} />}
+                <Stat label="Curve fee" value="1%" sub="protocol, on buy and sell" />
+                {graduated && <Stat label="Pool fee" value="0.30%" sub="50% protocol / 50% creator" />}
+              </div>
+            ) : (
+              <TradesTable trades={trades} ticker={t.ticker} />
+            )}
+          </div>
+
+          {/* on-chain facts */}
+          <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: 18 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: C.bone, marginBottom: 14 }}>On-chain</div>
+            <div style={{ display: "grid", gap: 9 }}>
+              <Row k="Rung covenant" v={shortHash(t.rungCovId)} />
+              {t.tokenCovId && <Row k="Token covenant" v={shortHash(t.tokenCovId)} />}
+              <Row k="Standard" v="KCC20" />
+              <Row k="Network" v="Kaspa testnet-10" />
+              {t.creatorWallet && <Row k="Creator" v={shortHash(t.creatorWallet)} />}
+            </div>
+          </div>
+        </div>
+
+        {/* right column: trade panel */}
+        <div style={{ position: "sticky", top: 88 }}>
+          <TradePanel t={t} wallet={wallet} onConnect={onConnect} onDone={onRefresh} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SocialLink({ href, label }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" style={{
+      fontSize: 11.5, color: C.ash, textDecoration: "none",
+      border: `1px solid ${C.line}`, padding: "4px 9px", borderRadius: 7,
+    }}>{label} ↗</a>
+  );
+}
+
+function TradesTable({ trades, ticker }) {
+  if (!trades.length) {
+    return <div style={{ padding: 28, textAlign: "center", color: C.ashDim, fontSize: 13 }}>No trades yet.</div>;
+  }
+  const th = { fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em", padding: "0 10px 8px", textAlign: "right" };
+  const td = { padding: "9px 10px", fontFamily: MONO, fontSize: 12.5, textAlign: "right", color: C.bone };
+  return (
+    <div style={{ overflowX: "auto" }}>
+      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+        <thead>
+          <tr style={{ borderBottom: `1px solid ${C.line}` }}>
+            <th style={{ ...th, textAlign: "left" }}>Side</th>
+            <th style={th}>Amount</th>
+            <th style={th}>KAS</th>
+            <th style={th}>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {trades.slice(0, 40).map((r, i) => {
+            const buy = (r.side || r.kind || "buy").toLowerCase().includes("buy");
+            return (
+              <tr key={i} style={{ borderBottom: `1px solid ${C.line}` }}>
+                <td style={{ ...td, textAlign: "left", color: buy ? C.jade : C.amber, fontWeight: 600 }}>
+                  {buy ? "Buy" : "Sell"}
+                </td>
+                <td style={td}>{fmtTokens(toTokens(r.qty || 0))} {ticker}</td>
+                <td style={td}>{fmtKas(r.kas || r.cost || 0)}</td>
+                <td style={{ ...td, color: C.ash }}>
+                  {r.ts ? new Date(r.ts * 1000).toLocaleTimeString() : "—"}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
