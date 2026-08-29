@@ -134,7 +134,7 @@ export default function TokenPage({ t, wallet, onConnect, onBack, onRefresh }) {
                 {t.burned > 0 && <Stat label="Burned" value={fmtTokens(t.burned)} sub="1% of every buy" />}
                 {graduated && <Stat label="Pool liquidity" value={`${fmtKas(t.poolKas, 0)} KAS`} sub={`+ ${fmtTokens(t.poolTok)} ${t.ticker}`} />}
                 <Stat label="Curve fee" value="1%" sub="protocol, on buy and sell" />
-                {graduated && <Stat label="Pool fee" value="0.30%" sub="50% protocol / 50% creator" />}
+                {graduated && <Stat label="Pool fee" value="1%" sub="50% protocol / 50% creator" />}
               </div>
             ) : (
               <TradesTable trades={trades} ticker={t.ticker} />

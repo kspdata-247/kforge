@@ -145,7 +145,7 @@ export function quoteSell(t, tokensIn, heldTokens) {
 export function quoteSwap(t, kasInSompi, slippagePct) {
   if (!kasInSompi || !t.poolKas || !t.poolTok) return null;
   const k = t.poolKas * t.poolTok;
-  const feeBps = 30; // 0.30% pool fee, split 50/50 protocol/creator
+  const feeBps = 100; // 1% pool fee, split 50/50 protocol/creator — must match POOL_FEE_BPS in kforge.rs
   const fee = Math.floor((kasInSompi * feeBps) / 10000);
   const inAfterFee = kasInSompi - fee;
   const newKas = t.poolKas + inAfterFee;

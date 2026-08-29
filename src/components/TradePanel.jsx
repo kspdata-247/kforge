@@ -235,7 +235,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
                 <>
                   <Row k="You receive" v={`${fmtTokens(quote.youReceive)} ${t.ticker}`} accent />
                   <Row k="Minimum received" v={`${fmtTokens(quote.minReceived)} ${t.ticker}`} dim />
-                  <Row k="Pool fee (0.30%)" v={`${fmtKas(quote.fee)} KAS`} dim />
+                  <Row k="Pool fee (1%)" v={`${fmtKas(quote.fee)} KAS`} dim />
                   <Row k="Price impact" v={`${quote.priceImpact.toFixed(2)}%`}
                     danger={Math.abs(quote.priceImpact) > 5} dim={Math.abs(quote.priceImpact) <= 5} />
                   <Row k="Total" v={`${fmtKas(quote.kasIn)} KAS`} />
