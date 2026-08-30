@@ -162,3 +162,22 @@ export function quoteSwap(t, kasInSompi, slippagePct) {
     priceImpact: before > 0 ? (after / before - 1) * 100 : 0,
   };
 }
+
+
+/* ============================== USD display ==============================
+   The KAS/USD rate is fetched client-side from CoinGecko. When it is
+   unavailable the USD line is hidden entirely — never a guessed number.
+========================================================================== */
+export function fmtUsd(sompi, rate) {
+  if (!rate || !sompi) return null;
+  const usd = (sompi / SOMPI) * rate;
+  if (usd === 0) return null;
+  if (usd >= 1000) return `$${usd.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  if (usd >= 1) return `$${usd.toFixed(2)}`;
+  if (usd >= 0.0001) return `$${usd.toFixed(6)}`;
+  return `$${usd.toExponential(3)}`;
+}
+/** USD for a per-token price given in sompi per single token */
+export function fmtUsdPrice(sompiPerToken, rate) {
+  return fmtUsd(sompiPerToken, rate);
+}

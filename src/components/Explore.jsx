@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import {
   C, MONO, fmtTokens, fmtKas, fmtPricePerToken, spotPricePerToken, marketCap,
-  progress, toTokens, timeAgo,
+  progress, toTokens, timeAgo, fmtUsd,
 } from "../ui";
 import { TokenAvatar, PhasePill, ProgressBar } from "./Bits";
 
@@ -21,7 +21,7 @@ const SORTS = [
   ["new", "Newest"],
 ];
 
-export default function Explore({ tokens, loading, onOpen, onForge }) {
+export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }) {
   const [mode, setMode] = useState("table"); // table is the DEFAULT
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("mcap");
@@ -107,7 +107,7 @@ export default function Explore({ tokens, loading, onOpen, onForge }) {
           }}>Forge the first one →</button>
         </Empty>
       ) : mode === "table" ? (
-        <TokenTable rows={shown} onOpen={onOpen} />
+        <TokenTable rows={shown} onOpen={onOpen} kasUsd={kasUsd} />
       ) : (
         <TokenGrid rows={shown} onOpen={onOpen} />
       )}
@@ -125,7 +125,7 @@ function Empty({ children }) {
 }
 
 /* ================================ TABLE =================================== */
-function TokenTable({ rows, onOpen }) {
+function TokenTable({ rows, onOpen, kasUsd }) {
   const th = {
     fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em",
     fontWeight: 600, padding: "0 14px 10px", textAlign: "right", whiteSpace: "nowrap",
@@ -175,8 +175,13 @@ function TokenTable({ rows, onOpen }) {
                       </div>
                     </div>
                   </td>
-                  <td style={td}>{fmtPricePerToken(spotPricePerToken(t))}</td>
-                  <td style={td}>{fmtKas(marketCap(t), 0)}</td>
+                  <td style={td}>
+                    <Dual kas={fmtPricePerToken(spotPricePerToken(t))}
+                          usd={fmtUsd(spotPricePerToken(t), kasUsd)} />
+                  </td>
+                  <td style={td}>
+                    <Dual kas={fmtKas(marketCap(t), 0)} usd={fmtUsd(marketCap(t), kasUsd)} />
+                  </td>
                   <td style={{ ...td, textAlign: "left", minWidth: 150 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       <div style={{ flex: 1, maxWidth: 110 }}><ProgressBar value={p} /></div>
@@ -185,11 +190,14 @@ function TokenTable({ rows, onOpen }) {
                       </span>
                     </div>
                   </td>
-                  <td style={td}>{t.volume24h ? fmtKas(t.volume24h, 0) : "—"}</td>
+                  <td style={td}>
+                    {t.volume24h ? <Dual kas={fmtKas(t.volume24h, 0)} usd={fmtUsd(t.volume24h, kasUsd)} /> : "—"}
+                  </td>
                   <td style={td}>{t.trades24h || "—"}</td>
                   <td style={td}>{t.holders || "—"}</td>
                   <td style={td}>
-                    {t.phase === "Graduated" ? fmtKas(t.poolKas, 0) : fmtKas(t.accumulated, 0)}
+                    {(() => { const v = t.phase === "Graduated" ? t.poolKas : t.accumulated;
+                      return v ? <Dual kas={fmtKas(v, 0)} usd={fmtUsd(v, kasUsd)} /> : "—"; })()}
                   </td>
                   <td style={{ ...td, paddingRight: 18 }}>
                     <PhasePill phase={t.phase} sold={t.sold} curveSupply={t.curveSupply} />
@@ -205,6 +213,15 @@ function TokenTable({ rows, onOpen }) {
 }
 
 /* ================================ GRID ==================================== */
+function Dual({ kas, usd }) {
+  return (
+    <div style={{ lineHeight: 1.3 }}>
+      <div>{kas}</div>
+      {usd && <div style={{ fontSize: 11, color: C.ashDim }}>&asymp; {usd}</div>}
+    </div>
+  );
+}
+
 function TokenGrid({ rows, onOpen }) {
   return (
     <div className="kf-grid" style={{

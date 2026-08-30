@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import {
   C, MONO, fmtTokens, fmtKas, fmtFull, fmtPricePerToken, spotPricePerToken,
-  marketCap, progress, toTokens, shortHash, EXPLORER_TX, TOTAL_SUPPLY,
+  marketCap, progress, toTokens, shortHash, EXPLORER_TX, TOTAL_SUPPLY, fmtUsd,
 } from "../ui";
 import { TokenAvatar, Stat, CopyButton, PhasePill, ProgressBar, Row } from "./Bits";
 import TradePanel from "./TradePanel";
@@ -9,7 +9,7 @@ import { StatsPanel, HoldersPanel, TransactionsPanel } from "./SidePanels";
 import { getTrades } from "../api";
 import Chart from "../Chart.jsx";
 
-export default function TokenPage({ t, wallet, onConnect, onBack, onRefresh }) {
+export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, onRefresh }) {
   const [tab, setTab] = useState("stats");
   const [trades, setTrades] = useState([]);
   const graduated = t.phase === "Graduated";
@@ -72,7 +72,14 @@ export default function TokenPage({ t, wallet, onConnect, onBack, onRefresh }) {
           <div style={{ fontSize: 26, fontWeight: 800, fontFamily: MONO, color: C.bone, letterSpacing: "-0.03em" }}>
             {fmtKas(marketCap(t), 0)}
           </div>
-          <div style={{ fontSize: 12, color: C.ash }}>KAS · fully diluted</div>
+          <div style={{ fontSize: 12, color: C.ash }}>
+            KAS · fully diluted
+            {fmtUsd(marketCap(t), kasUsd) && (
+              <span style={{ display: "block", color: C.ashDim, marginTop: 2 }}>
+                &asymp; {fmtUsd(marketCap(t), kasUsd)}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -88,6 +95,9 @@ export default function TokenPage({ t, wallet, onConnect, onBack, onRefresh }) {
               <span style={{ fontSize: 13, fontFamily: MONO, color: C.jade }}>
                 {fmtPricePerToken(spotPricePerToken(t))} KAS
                 <span style={{ color: C.ashDim, fontSize: 11.5 }}> / {t.ticker}</span>
+                {fmtUsd(spotPricePerToken(t), kasUsd) && (
+                  <span style={{ color: C.ashDim, fontSize: 11.5 }}> &asymp; {fmtUsd(spotPricePerToken(t), kasUsd)}</span>
+                )}
               </span>
             </div>
             <Chart tokenId={t.id} token={t} />
@@ -126,8 +136,10 @@ export default function TokenPage({ t, wallet, onConnect, onBack, onRefresh }) {
 
             {tab === "stats" ? (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12 }}>
-                <Stat label="Price" value={fmtPricePerToken(spotPricePerToken(t))} sub={`KAS per ${t.ticker}`} accent />
-                <Stat label="Market cap" value={fmtKas(marketCap(t), 0)} sub="KAS, fully diluted" />
+                <Stat label="Price" value={fmtPricePerToken(spotPricePerToken(t))}
+                      sub={fmtUsd(spotPricePerToken(t), kasUsd) ? `≈ ${fmtUsd(spotPricePerToken(t), kasUsd)} per ${t.ticker}` : `KAS per ${t.ticker}`} accent />
+                <Stat label="Market cap" value={fmtKas(marketCap(t), 0)}
+                      sub={fmtUsd(marketCap(t), kasUsd) ? `≈ ${fmtUsd(marketCap(t), kasUsd)}` : "KAS, fully diluted"} />
                 <Stat label="KAS raised" value={fmtKas(t.accumulated, 0)} sub="held by the curve" />
                 <Stat label="Sold" value={fmtTokens(toTokens(t.sold))} sub={`of ${fmtTokens(toTokens(t.curveSupply))} on curve`} />
                 <Stat label="Total supply" value={fmtTokens(TOTAL_SUPPLY)} sub="fixed, mint authority dead" />

@@ -50,6 +50,18 @@ export default function App() {
   const [tokens, setTokens] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const [kasUsd, setKasUsd] = useState(0);
+  useEffect(() => {
+    const fetchRate = () =>
+      fetch("https://api.coingecko.com/api/v3/simple/price?ids=kaspa&vs_currencies=usd")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => { const v = j?.kaspa?.usd; if (v) setKasUsd(v); })
+        .catch(() => {});
+    fetchRate();
+    const iv = setInterval(fetchRate, 300000);
+    return () => clearInterval(iv);
+  }, []);
+
   const load = useCallback(() => {
     if (!hasApi()) { setLoading(false); return Promise.resolve(); }
     return getTokens()
@@ -185,12 +197,12 @@ export default function App() {
           </div>
 
           <h2 style={{ fontSize: 20, fontWeight: 800, color: C.bone, margin: "0 0 16px" }}>Explore</h2>
-          <Explore tokens={tokens} loading={loading} onOpen={open} onForge={() => setLaunching(true)} />
+          <Explore tokens={tokens} loading={loading} onOpen={open} onForge={() => setLaunching(true)} kasUsd={kasUsd} />
         </div>
       )}
 
       {view === "token" && active && (
-        <TokenPage t={active} wallet={wallet} onConnect={connect}
+        <TokenPage t={active} kasUsd={kasUsd} wallet={wallet} onConnect={connect}
           onBack={() => setView("home")} onRefresh={load} />
       )}
       {view === "token" && !active && (
