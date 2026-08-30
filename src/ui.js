@@ -181,3 +181,24 @@ export function fmtUsd(sompi, rate) {
 export function fmtUsdPrice(sompiPerToken, rate) {
   return fmtUsd(sompiPerToken, rate);
 }
+
+/** pool swap, tokens in -> KAS out (direction=1) */
+export function quoteSwapSell(t, tokensIn, slippagePct, heldTokens) {
+  if (!tokensIn || !t.poolKas || !t.poolTok) return null;
+  if (heldTokens != null && tokensIn > heldTokens)
+    return { error: `You only hold ${fmtTokens(heldTokens)}` };
+  const k = t.poolKas * t.poolTok;
+  const newTok = t.poolTok + tokensIn;
+  let newKas = Math.ceil(k / newTok);
+  const kasRemoved = t.poolKas - newKas;
+  if (kasRemoved <= 0) return { error: "Amount too small" };
+  const fee = Math.floor((kasRemoved * 100) / 10000);
+  const out = kasRemoved - fee;
+  const before = t.poolKas / t.poolTok;
+  const after = newKas / newTok;
+  return {
+    tokensIn, fee, youReceive: out,
+    minReceived: Math.floor(out * (1 - (slippagePct || 1) / 100)),
+    priceImpact: before > 0 ? (after / before - 1) * 100 : 0,
+  };
+}

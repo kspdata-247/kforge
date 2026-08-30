@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   C, MONO, SOMPI, TOKENS_PER_STEP, fmtTokens, fmtKas, fmtFull,
-  toTokens, toSteps, quoteBuy, quoteSell, quoteSwap, spotPricePerToken, fmtPricePerToken,
+  toTokens, toSteps, quoteBuy, quoteSell, quoteSwap, quoteSwapSell, spotPricePerToken, fmtPricePerToken,
 } from "../ui";
 import { Row, StatusBanner } from "./Bits";
 import {
   buyDeposit, buyExecute, sellDeposit, sellExecute,
-  swapDeposit, swapExecute, graduate, getHoldings,
+  swapDeposit, swapExecute, swapSellDeposit, swapSellExecute, graduate, getHoldings,
 } from "../api";
 
 /* Poll an execute endpoint. 402 means "deposit not visible yet" and is the only
@@ -73,7 +73,11 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
 
   const quote = useMemo(() => {
     if (!numeric) return null;
-    if (graduated) return quoteSwap(t, Math.round(numeric * SOMPI), slippage);
+    if (graduated) {
+      return side === "buy"
+        ? quoteSwap(t, Math.round(numeric * SOMPI), slippage)
+        : quoteSwapSell(t, numeric, slippage, holdings);
+    }
     return side === "buy" ? quoteBuy(t, numeric) : quoteSell(t, numeric, holdings);
   }, [numeric, side, t, graduated, slippage, holdings]);
 
@@ -83,7 +87,16 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     if (!quote || quote.error) return;
     setStatus({ kind: "pending", message: "Preparing transaction…" });
     try {
-      if (graduated) {
+      if (graduated && side === "sell") {
+        const sellTokens = Math.floor(numeric);
+        const { depositAddr, costSompi } = await swapSellDeposit({ tokenId: t.rungCovId, sellTokens, buyer: wallet });
+        setStatus({ kind: "pending", message: "Approve the ownership proof in Kasware…", detail: `${fmtKas(costSompi)} KAS` });
+        await window.kasware.sendKaspa(depositAddr, Number(costSompi));
+        setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…" });
+        const res = await pollExecute(swapSellExecute, { tokenId: t.rungCovId, sellTokens, buyer: wallet },
+          (s) => setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
+        finish(`Sold ${fmtTokens(sellTokens)} ${t.ticker} for ${fmtKas(quote.youReceive)} KAS`, res.txid);
+      } else if (graduated) {
         const addKas = Math.round(numeric * SOMPI);
         const { depositAddr, costSompi } = await swapDeposit({ tokenId: t.rungCovId, addKas, buyer: wallet });
         setStatus({ kind: "pending", message: "Approve the transfer in Kasware…" });
@@ -133,9 +146,12 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
   }
 
   /* --------------------------- render --------------------------- */
-  const inputLabel = graduated ? "KAS to spend" : side === "buy" ? `${t.ticker} to buy` : `${t.ticker} to sell`;
+  const inputLabel = graduated
+    ? (side === "buy" ? "KAS to spend" : `${t.ticker} to sell`)
+    : side === "buy" ? `${t.ticker} to buy` : `${t.ticker} to sell`;
   const presets = graduated
-    ? [10, 50, 250, 1000]
+    ? (side === "buy" ? [10, 50, 250, 1000]
+       : holdings ? [0.25, 0.5, 0.75, 1].map((f) => Math.floor(holdings * f)).filter((v, i, a) => v > 0 && a.indexOf(v) === i) : [])
     : side === "buy"
     ? [1, 5, 25, 100].map((m) => m * TOKENS_PER_STEP).filter((v) => v <= remainingTokens)
     : holdings
@@ -153,7 +169,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         <span style={{ fontSize: 15, fontWeight: 700, color: C.bone }}>
           {terminal ? "Curve complete" : graduated ? "Swap" : side === "buy" ? "Buy" : "Sell"}
         </span>
-        {!terminal && !graduated && (
+        {!terminal && (
           <div style={{ display: "flex", background: C.panel2, borderRadius: 8, padding: 3, gap: 2 }}>
             {[["buy", "Buy"], ["sell", "Sell"]].map(([s, l]) => (
               <button key={s} onClick={() => { setSide(s); setAmount(""); }} disabled={busy} style={{
@@ -186,7 +202,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
             <label style={{ fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em" }}>
               {inputLabel}
             </label>
-            {!graduated && side === "sell" && holdings != null && (
+            {side === "sell" && holdings != null && (
               <button onClick={() => setAmount(String(holdings))} style={{
                 background: "none", border: "none", color: C.jade, fontSize: 11.5,
                 fontFamily: MONO, cursor: "pointer", padding: 0,
@@ -237,7 +253,16 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
             <div style={{ fontSize: 12.5, color: C.red, marginTop: 14 }}>{quote.error}</div>
           ) : quote ? (
             <div style={{ display: "grid", gap: 9, margin: "16px 0 4px" }}>
-              {graduated ? (
+              {graduated && side === "sell" ? (
+                <>
+                  <Row k="You sell" v={`${fmtTokens(quote.tokensIn)} ${t.ticker}`} />
+                  <Row k="You receive" v={`${fmtKas(quote.youReceive)} KAS`} accent />
+                  <Row k="Minimum received" v={`${fmtKas(quote.minReceived)} KAS`} dim />
+                  <Row k="Pool fee (1%)" v={`${fmtKas(quote.fee)} KAS`} dim />
+                  <Row k="Price impact" v={`${quote.priceImpact.toFixed(2)}%`}
+                    danger={Math.abs(quote.priceImpact) > 5} dim={Math.abs(quote.priceImpact) <= 5} />
+                </>
+              ) : graduated ? (
                 <>
                   <Row k="You receive" v={`${fmtTokens(quote.youReceive)} ${t.ticker}`} accent />
                   <Row k="Minimum received" v={`${fmtTokens(quote.minReceived)} ${t.ticker}`} dim />

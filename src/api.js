@@ -109,3 +109,16 @@ export async function swapExecute(body) {
   if (!r.ok) throw new Error(`swap/execute ${r.status}`);
   return r.json();
 }
+
+export async function swapSellDeposit(body) {
+  const r = await fetch(`${BASE}/swap/sell/deposit`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`swap/sell/deposit ${r.status}`);
+  return r.json();
+}
+export async function swapSellExecute(body) {
+  const r = await fetch(`${BASE}/swap/sell/execute`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`swap/sell/execute ${r.status}`);
+  return r.json();
+}
