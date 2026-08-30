@@ -138,6 +138,12 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     ? [10, 50, 250, 1000]
     : side === "buy"
     ? [1, 5, 25, 100].map((m) => m * TOKENS_PER_STEP).filter((v) => v <= remainingTokens)
+    : holdings
+    // sell: quarter / half / three-quarters / all of the real balance, each
+    // rounded down to a whole step so the amount is actually tradeable.
+    ? [0.25, 0.5, 0.75, 1]
+        .map((f) => toTokens(toSteps(holdings * f)))
+        .filter((v, i, a) => v > 0 && a.indexOf(v) === i)
     : [];
 
   return (
