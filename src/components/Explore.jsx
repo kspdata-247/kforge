@@ -15,6 +15,7 @@ const FILTERS = [
 const SORTS = [
   ["mcap", "Market cap"],
   ["progress", "Progress"],
+  ["volume", "Volume 24h"],
   ["raised", "KAS raised"],
   ["price", "Price"],
   ["new", "Newest"],
@@ -44,6 +45,7 @@ export default function Explore({ tokens, loading, onOpen, onForge }) {
     const by = {
       mcap: (a, b) => marketCap(b) - marketCap(a),
       progress: (a, b) => progress(b) - progress(a),
+      volume: (a, b) => (b.volume24h || 0) - (a.volume24h || 0),
       raised: (a, b) => (b.accumulated || 0) - (a.accumulated || 0),
       price: (a, b) => spotPricePerToken(b) - spotPricePerToken(a),
       new: (a, b) => 0,
@@ -144,7 +146,10 @@ function TokenTable({ rows, onOpen }) {
               <th style={th}>Price</th>
               <th style={th}>Market cap</th>
               <th style={{ ...th, textAlign: "left", minWidth: 150 }}>Progress</th>
-              <th style={th}>KAS raised</th>
+              <th style={th}>Volume 24h</th>
+              <th style={th}>Trades</th>
+              <th style={th}>Holders</th>
+              <th style={th}>Liquidity</th>
               <th style={{ ...th, paddingRight: 18 }}>Phase</th>
             </tr>
           </thead>
@@ -180,7 +185,12 @@ function TokenTable({ rows, onOpen }) {
                       </span>
                     </div>
                   </td>
-                  <td style={td}>{fmtKas(t.accumulated, 0)}</td>
+                  <td style={td}>{t.volume24h ? fmtKas(t.volume24h, 0) : "—"}</td>
+                  <td style={td}>{t.trades24h || "—"}</td>
+                  <td style={td}>{t.holders || "—"}</td>
+                  <td style={td}>
+                    {t.phase === "Graduated" ? fmtKas(t.poolKas, 0) : fmtKas(t.accumulated, 0)}
+                  </td>
                   <td style={{ ...td, paddingRight: 18 }}>
                     <PhasePill phase={t.phase} sold={t.sold} curveSupply={t.curveSupply} />
                   </td>

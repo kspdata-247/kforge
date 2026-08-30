@@ -113,6 +113,10 @@ function CandleChart({ tokenId }) {
       grid: { vertLines: { color: C.line }, horzLines: { color: C.line } },
       rightPriceScale: { borderColor: C.line },
       timeScale: { borderColor: C.line, timeVisible: true, secondsVisible: false },
+      localization: {
+        // prices are tiny (KAS per single token), so show enough significant digits
+        priceFormatter: (v) => (v >= 0.001 ? v.toFixed(6) : v.toExponential(3)),
+      },
       crosshair: { mode: 0 },
       width: wrap.current.clientWidth, height: 380,
     });
@@ -122,12 +126,22 @@ function CandleChart({ tokenId }) {
       try { data = await getCandles(tokenId, tf); } catch (e) {}
       if (cancelled) return;
       if (!data || !data.length) data = [];  // no trades yet -> empty chart, not fake data
+      // The API returns price in SOMPI PER LOT (1 lot = 1,000,000 tokens) and volume
+      // in sompi. The UI speaks KAS per single token, so convert here, once.
+      const P = 1e6 * 1e8;   // lot -> token, sompi -> KAS
+      data = data.map((d) => ({
+        t: d.t,
+        o: d.o / P, h: d.h / P, l: d.l / P, c: d.c / P,
+        v: (d.v || 0) / 1e8,
+      }));
       let series;
       if (type === "candles") {
         series = chart.addCandlestickSeries({ upColor: C.up, downColor: C.down, borderUpColor: C.up, borderDownColor: C.down, wickUpColor: C.up, wickDownColor: C.down });
+        series.applyOptions({ priceFormat: { type: "price", precision: 8, minMove: 0.00000001 } });
         series.setData(data.map((d) => ({ time: d.t, open: d.o, high: d.h, low: d.l, close: d.c })));
       } else {
         series = chart.addAreaSeries({ lineColor: C.jade, topColor: "rgba(0,207,155,.25)", bottomColor: "rgba(0,207,155,0)", lineWidth: 2 });
+        series.applyOptions({ priceFormat: { type: "price", precision: 8, minMove: 0.00000001 } });
         series.setData(data.map((d) => ({ time: d.t, value: d.c })));
       }
       const vol = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "" });

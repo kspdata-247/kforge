@@ -35,6 +35,9 @@ function fromApi(v) {
     base: v.base,
     slope: v.slope,
     feeBps: v.fee_bps || 100,
+    volume24h: v.volume24h || 0,
+    trades24h: v.trades24h || 0,
+    holders: v.holders || 0,
   };
 }
 
