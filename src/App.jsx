@@ -3,6 +3,7 @@ import { getTokens, hasApi } from "./api";
 import { C, MONO } from "./ui";
 import { RungLadder } from "./components/Bits";
 import Explore from "./components/Explore";
+import Portfolio from "./components/Portfolio";
 import TokenPage from "./components/TokenPage";
 import LaunchModal from "./LaunchModal.jsx";
 
@@ -153,6 +154,13 @@ export default function App() {
             <span style={{ fontSize: 19, fontWeight: 800, color: C.bone, letterSpacing: "-0.02em" }}>KForge</span>
           </button>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            {wallet && (
+              <button onClick={() => setView("portfolio")} style={{
+                background: "none", border: "none",
+                color: view === "portfolio" ? C.jade : C.ash,
+                padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
+              }}>Portfolio</button>
+            )}
             <button onClick={() => setLaunching(true)} style={{
               background: "none", border: `1px solid ${C.line}`, color: C.bone,
               padding: "9px 16px", borderRadius: 9, cursor: "pointer", fontSize: 14, fontWeight: 600,
@@ -199,6 +207,18 @@ export default function App() {
           <h2 style={{ fontSize: 20, fontWeight: 800, color: C.bone, margin: "0 0 16px" }}>Explore</h2>
           <Explore tokens={tokens} loading={loading} onOpen={open} onForge={() => setLaunching(true)} kasUsd={kasUsd} />
         </div>
+      )}
+
+      {view === "portfolio" && (
+        <>
+          <div style={{ maxWidth: 1180, margin: "0 auto", padding: "0 24px" }}>
+            <h1 style={{ fontSize: 26, fontWeight: 800, color: C.bone, margin: "0 0 20px", letterSpacing: "-0.02em" }}>
+              Portfolio
+            </h1>
+          </div>
+          <Portfolio wallet={wallet} kasUsd={kasUsd} onConnect={connect} tokens={tokens}
+            onOpenToken={(t) => open(t)} />
+        </>
       )}
 
       {view === "token" && active && (
