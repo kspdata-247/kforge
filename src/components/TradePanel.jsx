@@ -6,7 +6,7 @@ import {
 import { Row, StatusBanner } from "./Bits";
 import {
   buyDeposit, buyExecute, sellDeposit, sellExecute,
-  swapDeposit, swapExecute, swapSellDeposit, swapSellExecute, graduate, getHoldings,
+  swapDeposit, swapExecute, swapSellDeposit, swapSellExecute, graduate, getHoldings, consolidate,
 } from "../api";
 
 /* Poll an execute endpoint. 402 means "deposit not visible yet" and is the only
@@ -114,6 +114,14 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         const res = await pollExecute(buyExecute, { tokenId: t.rungCovId, qty, buyer: wallet, depositTxid },
           (s) => setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
         finish(`Bought ${fmtTokens(quote.youReceive)} ${t.ticker}`, res.txid);
+        // A buy cannot merge in-place (compute mass), so a second purchase leaves the
+        // wallet with two UTXOs and a sell can only spend one. Merge them now, in the
+        // background, so selling is always a single transaction for the full balance.
+        setTimeout(() => {
+          consolidate({ tokenId: t.rungCovId, wallet })
+            .then((r) => console.log("consolidated:", r.txid))
+            .catch(() => {});   // 409 = nothing to merge, which is the normal case
+        }, 12000);
       } else {
         const qty = quote.qty;
         const { depositAddr, costSompi } = await sellDeposit({ tokenId: t.rungCovId, qty, buyer: wallet });

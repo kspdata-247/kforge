@@ -122,3 +122,10 @@ export async function swapSellExecute(body) {
   if (!r.ok) throw new Error(`swap/sell/execute ${r.status}`);
   return r.json();
 }
+
+export async function consolidate(body) {
+  const r = await fetch(`${BASE}/consolidate`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(`consolidate ${r.status}`);
+  return r.json();
+}
