@@ -80,6 +80,16 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
           padding: "11px 14px", color: C.red, fontSize: 13.5, marginBottom: 16 }}>{err}</div>
       )}
 
+      {positions.some((p) => p.onChain === -1) && (
+        <div style={{
+          background: C.panel2, border: `1px solid ${C.line}`, borderRadius: 11,
+          padding: "11px 14px", fontSize: 12.5, color: C.ash, marginBottom: 16, lineHeight: 1.55,
+        }}>
+          Positions marked "not checked" have not been verified against chain yet. Chain
+          verification is recorded as you trade, so older positions confirm the next time
+          you buy or sell them.
+        </div>
+      )}
       {anyUnverified && (
         <div style={{
           background: C.panel2, border: `1px solid ${C.line}`, borderRadius: 11,
@@ -145,7 +155,12 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
                         {up ? "+" : ""}{fmtKas(p.pnlKas, 2)}
                       </Td>
                       <Td pad>
-                        {p.verified ? (
+                        {p.onChain === -1 ? (
+                          <span style={{ color: C.ashDim, fontSize: 12 }}
+                            title="not checked against chain yet — confirms once this position is traded">
+                            not checked
+                          </span>
+                        ) : p.verified ? (
                           <span style={{ color: C.jade, fontSize: 12 }} title="balance confirmed on chain">
                             ✓ {fmtTokens(p.onChain)}
                           </span>
