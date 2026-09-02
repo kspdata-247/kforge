@@ -115,7 +115,8 @@ function CandleChart({ tokenId }) {
       timeScale: { borderColor: C.line, timeVisible: true, secondsVisible: false },
       localization: {
         // prices are tiny (KAS per single token), so show enough significant digits
-        priceFormatter: (v) => (v >= 0.001 ? v.toFixed(6) : v.toExponential(3)),
+        // a price is never negative; without this the axis auto-scaled to -3.388e-21
+        priceFormatter: (v) => (v <= 0 ? "0" : v >= 0.001 ? v.toFixed(6) : v.toExponential(3)),
       },
       crosshair: { mode: 0 },
       width: wrap.current.clientWidth, height: 380,
@@ -144,6 +145,14 @@ function CandleChart({ tokenId }) {
         series.applyOptions({ priceFormat: { type: "price", precision: 8, minMove: 0.00000001 } });
         series.setData(data.map((d) => ({ time: d.t, value: d.c })));
       }
+      // keep the price scale at or above zero
+      series.priceScale().applyOptions({
+        autoScaleInfoProvider: (orig) => {
+          const r = orig();
+          if (r && r.priceRange && r.priceRange.minValue < 0) r.priceRange.minValue = 0;
+          return r;
+        },
+      });
       const vol = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "" });
       vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
       vol.setData(data.map((d) => ({ time: d.t, value: d.v, color: d.c >= d.o ? "rgba(0,207,155,.30)" : "rgba(255,107,92,.30)" })));
