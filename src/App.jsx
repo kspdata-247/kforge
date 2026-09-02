@@ -194,7 +194,7 @@ export default function App() {
             </h1>
             <p style={{ fontSize: 16.5, color: C.ash, lineHeight: 1.6, margin: "0 0 26px" }}>
               A launchpad and DEX built entirely from Kaspa covenants. Tokens climb a bonding curve
-              and graduate into an ownerless pool — no admin key, no sequencer, no custody.
+              and graduate into an ownerless pool. No admin key, no sequencer, no custody.
             </p>
             <button onClick={() => setLaunching(true)} style={{
               padding: "13px 24px", borderRadius: 11, border: "none", cursor: "pointer",

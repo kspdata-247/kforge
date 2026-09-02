@@ -32,7 +32,7 @@ async function pollExecute(fn, args, onTick) {
 
 function errText(e) {
   const m = String(e?.message || e);
-  if (m.includes("402")) return "The deposit has not appeared on-chain yet. It may still settle — check your wallet.";
+  if (m.includes("402")) return "The deposit has not appeared on-chain yet. It may still settle, so check your wallet.";
   if (m.includes("409")) return "Already graduated.";
   if (m.includes("412")) return "The curve is not fully sold yet.";
   if (m.includes("502") || m.includes("BAD_GATEWAY")) return "The node rejected the transaction. Nothing was spent beyond your deposit.";
@@ -141,7 +141,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     setStatus({ kind: "pending", message: "Graduating to the AMM pool…" });
     try {
       const res = await graduate(t.rungCovId);
-      finish("Graduated — the pool is live", res.txid);
+      finish("Graduated. The pool is live", res.txid);
     } catch (e) {
       setStatus({ kind: "error", message: "Graduation failed", detail: errText(e) });
     }
@@ -198,7 +198,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
             All {fmtTokens(toTokens(t.curveSupply))} {t.ticker} on the bonding curve have sold.
             Graduating casts the {fmtKas(t.accumulated)} KAS raised into an ownerless AMM pool
             together with {fmtTokens(t.poolReserveRaw || 200_000_000)} {t.ticker}. Anyone can trigger it,
-            and it costs you nothing — the protocol pays the network fee.
+            and it costs you nothing, because the protocol pays the network fee.
           </p>
           <button onClick={doGraduate} disabled={busy} style={btn(C.amberLight, C.amberDeep, busy)}>
             {busy ? "Graduating…" : "Graduate to AMM"}
@@ -251,7 +251,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
 
           {!graduated && numeric > 0 && numeric % TOKENS_PER_STEP !== 0 && (
             <div style={{ fontSize: 11.5, color: C.amber, marginTop: 8 }}>
-              Rounds to {fmtTokens(toTokens(toSteps(numeric)))} — trades settle in units of{" "}
+              Rounds to {fmtTokens(toTokens(toSteps(numeric)))}, because trades settle in units of{" "}
               {fmtTokens(TOKENS_PER_STEP)} {t.ticker}.
             </div>
           )}

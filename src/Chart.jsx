@@ -78,7 +78,7 @@ function BondingCurve({ t }) {
           style={{ font: "600 11px 'JetBrains Mono',monospace" }}>{priceAt(sold).toLocaleString()} sompi</text>
       </svg>
       <div style={{ fontSize: 12, color: C.ash, marginTop: 8, lineHeight: 1.5 }}>
-        Price rises deterministically as tokens sell — set by the covenant, not a pool. At{" "}
+        Price rises deterministically as tokens sell, set by the covenant rather than a pool. At{" "}
         {supply.toLocaleString()} sold the curve graduates into an ownerless AMM, and trading (with
         a candlestick chart) begins.
       </div>

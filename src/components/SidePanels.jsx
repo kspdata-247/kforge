@@ -149,7 +149,7 @@ export function HoldersPanel({ tokenId, ticker, wallet }) {
         <div style={{ color: C.ashDim, fontSize: 13 }}>Loading…</div>
       ) : !d.holders?.length ? (
         <div style={{ color: C.ashDim, fontSize: 12.5, lineHeight: 1.5 }}>
-          No attributed holders yet. Balances are built from trades this server executed —
+          No attributed holders yet. Balances are built from trades this server executed, so
           they appear as soon as the first buy settles.
         </div>
       ) : (

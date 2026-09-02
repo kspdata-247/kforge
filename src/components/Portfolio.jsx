@@ -96,7 +96,7 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
           padding: "11px 14px", fontSize: 12.5, color: C.ash, marginBottom: 16, lineHeight: 1.55,
         }}>
           Some positions could not be confirmed on chain. Holdings are covenant UTXOs whose
-          address depends on the exact amount and the token's parameters — tokens traded
+          address depends on the exact amount and the token's parameters, so tokens traded
           before a parameter change sit at addresses that can no longer be derived.
         </div>
       )}
@@ -157,7 +157,7 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
                       <Td pad>
                         {p.onChain === -1 ? (
                           <span style={{ color: C.ashDim, fontSize: 12 }}
-                            title="not checked against chain yet — confirms once this position is traded">
+                            title="Not checked against chain yet. It confirms once this position is traded.">
                             not checked
                           </span>
                         ) : p.verified ? (
@@ -184,7 +184,7 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
       {positions.some((p) => p.exceedsLiquidity) && (
         <div style={{ fontSize: 12, color: C.ashDim, marginTop: 10, lineHeight: 1.5 }}>
           Positions marked in the table larger than their pool's token reserve cannot be
-          sold in full at the quoted price — the pool would run dry first.
+          sold in full at the quoted price. The pool would run dry first.
         </div>
       )}
 
@@ -221,7 +221,7 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
       )}
 
       <p style={{ fontSize: 11.5, color: C.ashDim, lineHeight: 1.6, marginTop: 22 }}>
-        KForge tokens are KCC20 covenant UTXOs, not KRC20 — the balance is part of the
+        KForge tokens are KCC20 covenant UTXOs rather than KRC20. The balance is part of the
         address itself, so wallets cannot list them. Every figure above is derived from
         trades this server executed and then confirmed against the chain.
       </p>

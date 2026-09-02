@@ -157,7 +157,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
       }}>
         <h2 style={{ fontSize: 22, fontWeight: 800, color: C.bone, margin: "0 0 6px" }}>Forge a token</h2>
         <p style={{ fontSize: 13.5, color: C.ash, lineHeight: 1.55, marginBottom: 22 }}>
-          Fair launch on an open bonding curve. No pre-mine, no allocation — you buy on the same
+          Fair launch on an open bonding curve. No pre-mine and no allocation: you buy on the same
           curve as everyone. The mint authority dies at launch.
         </p>
 
@@ -179,7 +179,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
           <div>
             <div style={{ fontSize: 13.5, fontWeight: 600, color: C.bone }}>Token image</div>
             <div style={{ fontSize: 12, color: C.ash, marginTop: 2, lineHeight: 1.5 }}>
-              {avatar?.cid ? "Uploaded ✓" : avatar?.error ? "Upload failed — retry or remove the image"
+              {avatar?.cid ? "Uploaded ✓" : avatar?.error ? "Upload failed. Retry, or remove the image"
                 : "Optional."}
             </div>
             <button onClick={() => fileRef.current?.click()} style={{
