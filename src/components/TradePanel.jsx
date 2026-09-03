@@ -30,10 +30,17 @@ async function pollExecute(fn, args, onTick) {
   throw lastErr || new Error("timed out waiting for the deposit to confirm");
 }
 
-function errText(e) {
+// 409 means different things per action: a buy lost a price race, a sell found the
+// balance split across holdings, a graduate ran twice. One message for all three told
+// buyers their token had graduated, which was simply wrong.
+function errText(e, action) {
   const m = String(e?.message || e);
   if (m.includes("402")) return "The deposit has not appeared on-chain yet. It may still settle, so check your wallet.";
-  if (m.includes("409")) return "Already graduated.";
+  if (m.includes("409")) {
+    if (action === "buy") return "The price moved while you were confirming. Please try again.";
+    if (action === "sell") return "Your balance is split across several holdings. Trade once more to merge them, then sell.";
+    return "Already graduated.";
+  }
   if (m.includes("412")) return "The curve is not fully sold yet.";
   if (m.includes("502") || m.includes("BAD_GATEWAY")) return "The node rejected the transaction. Nothing was spent beyond your deposit.";
   if (m.includes("404")) return "Token not found on the server.";
@@ -50,15 +57,19 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
   const [amount, setAmount] = useState("");       // tokens (buy/sell) or KAS (swap)
   const [slippage, setSlippage] = useState(1);
   const [status, setStatus] = useState({ kind: "idle" });
-  const [holdings, setHoldings] = useState(null); // real tokens
+  const [holdings, setHoldings] = useState(null);      // total, real tokens
+  const [poolHoldings, setPoolHoldings] = useState(null);  // pool-tagged only
 
   const busy = status.kind === "pending";
+  // A swap-sell spends the POOL-tagged UTXO only. Showing the combined balance had
+  // the panel offering amounts the wallet could not sell.
+  const spendable = graduated ? poolHoldings : holdings;
 
   const refreshHoldings = useCallback(() => {
-    if (!wallet || !t?.rungCovId) { setHoldings(null); return; }
+    if (!wallet || !t?.rungCovId) { setHoldings(null); setPoolHoldings(null); return; }
     getHoldings(t.rungCovId, wallet)
-      .then((r) => setHoldings(r.balanceRaw || 0))
-      .catch(() => setHoldings(null));
+      .then((r) => { setHoldings(r.balanceRaw || 0); setPoolHoldings(r.poolRaw || 0); })
+      .catch(() => { setHoldings(null); setPoolHoldings(null); });
   }, [wallet, t?.rungCovId]);
   useEffect(() => { refreshHoldings(); }, [refreshHoldings]);
 
@@ -76,7 +87,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     if (graduated) {
       return side === "buy"
         ? quoteSwap(t, Math.round(numeric * SOMPI), slippage)
-        : quoteSwapSell(t, numeric, slippage, holdings);
+        : quoteSwapSell(t, numeric, slippage, spendable);
     }
     return side === "buy" ? quoteBuy(t, numeric) : quoteSell(t, numeric, holdings);
   }, [numeric, side, t, graduated, slippage, holdings]);
@@ -133,7 +144,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         finish(`Sold ${fmtTokens(quote.youSell)} ${t.ticker} for ${fmtKas(quote.youReceive)} KAS`, res.txid);
       }
     } catch (e) {
-      setStatus({ kind: "error", message: "Transaction failed", detail: errText(e) });
+      setStatus({ kind: "error", message: "Transaction failed", detail: errText(e, graduated ? (side === "buy" ? "swap" : "swapsell") : side) });
     }
   }
 
@@ -143,7 +154,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
       const res = await graduate(t.rungCovId);
       finish("Graduated. The pool is live", res.txid);
     } catch (e) {
-      setStatus({ kind: "error", message: "Graduation failed", detail: errText(e) });
+      setStatus({ kind: "error", message: "Graduation failed", detail: errText(e, graduated ? (side === "buy" ? "swap" : "swapsell") : side) });
     }
   }
 
@@ -159,7 +170,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     : side === "buy" ? `${t.ticker} to buy` : `${t.ticker} to sell`;
   const presets = graduated
     ? (side === "buy" ? [10, 50, 250, 1000]
-       : holdings ? [0.25, 0.5, 0.75, 1].map((f) => Math.floor(holdings * f)).filter((v, i, a) => v > 0 && a.indexOf(v) === i) : [])
+       : spendable ? [0.25, 0.5, 0.75, 1].map((f) => Math.floor(spendable * f)).filter((v, i, a) => v > 0 && a.indexOf(v) === i) : [])
     : side === "buy"
     ? [1, 5, 25, 100].map((m) => m * TOKENS_PER_STEP).filter((v) => v <= remainingTokens)
     : holdings
@@ -210,11 +221,11 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
             <label style={{ fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em" }}>
               {inputLabel}
             </label>
-            {side === "sell" && holdings != null && (
-              <button onClick={() => setAmount(String(holdings))} style={{
+            {side === "sell" && spendable != null && (
+              <button onClick={() => setAmount(String(spendable))} style={{
                 background: "none", border: "none", color: C.jade, fontSize: 11.5,
                 fontFamily: MONO, cursor: "pointer", padding: 0,
-              }}>holding {fmtTokens(holdings)} · max</button>
+              }}>holding {fmtTokens(spendable)} · max</button>
             )}
             {!graduated && side === "buy" && (
               <span style={{ fontSize: 11.5, color: C.ashDim, fontFamily: MONO }}>

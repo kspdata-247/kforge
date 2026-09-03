@@ -194,6 +194,9 @@ export function quoteSwapSell(t, tokensIn, slippagePct, heldTokens) {
   if (kasRemoved <= 0) return { error: "Amount too small" };
   const fee = Math.floor((kasRemoved * 100) / 10000);
   const out = kasRemoved - fee;
+  // Below a certain size the constant product rounds the payout to nothing and the
+  // builder refuses. Catch it here so the panel says so instead of surfacing a 500.
+  if (out <= 0) return { error: "Too small to sell against this pool" };
   const before = t.poolKas / t.poolTok;
   const after = newKas / newTok;
   return {
