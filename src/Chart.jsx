@@ -112,7 +112,13 @@ function CandleChart({ tokenId, initialTf = "1h" }) {
     const chart = createChart(wrap.current, {
       layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: C.ash, fontFamily: "'JetBrains Mono', monospace" },
       grid: { vertLines: { color: C.line }, horzLines: { color: C.line } },
-      rightPriceScale: { borderColor: C.line },
+      rightPriceScale: {
+        borderColor: C.line,
+        // Graduation moves the price ~19x in one candle. On a linear scale that bar
+        // sets the whole range and every later trade, which moves 1-3%, collapses into
+        // a flat line with no visible body. Log keeps both legible.
+        mode: 1,
+      },
       timeScale: { borderColor: C.line, timeVisible: true, secondsVisible: false },
       localization: {
         // prices are tiny (KAS per single token), so show enough significant digits

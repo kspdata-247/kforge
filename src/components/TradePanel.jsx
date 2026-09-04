@@ -161,7 +161,12 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
   function finish(message, txid) {
     setStatus({ kind: "done", message, txid });
     setAmount("");
+    // 3s is before the new token UTXO has settled, so the panel showed the pre-trade
+    // balance and the next trade was sized against a number that no longer existed.
+    // Refresh twice: once early for responsiveness, once late for accuracy.
+    setHoldings(null); setPoolHoldings(null);
     setTimeout(() => { refreshHoldings(); onDone?.(); }, 3000);
+    setTimeout(() => { refreshHoldings(); }, 15000);
   }
 
   /* --------------------------- render --------------------------- */
