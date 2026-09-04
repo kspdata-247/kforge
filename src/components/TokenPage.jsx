@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import {
   C, MONO, fmtTokens, fmtKas, fmtFull, fmtPricePerToken, spotPricePerToken,
-  marketCap, progress, toTokens, shortHash, EXPLORER_TX, TOTAL_SUPPLY, fmtUsd,
+  marketCap, progress, toTokens, shortHash, EXPLORER_TX, EXPLORER_ADDR, TOTAL_SUPPLY, fmtUsd,
 } from "../ui";
 import { TokenAvatar, Stat, CopyButton, PhasePill, ProgressBar, Row } from "./Bits";
 import TradePanel from "./TradePanel";
@@ -157,11 +157,18 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
           <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: 18 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: C.bone, marginBottom: 14 }}>On-chain</div>
             <div style={{ display: "grid", gap: 9 }}>
-              <Row k="Rung covenant" v={shortHash(t.rungCovId)} />
-              {t.tokenCovId && <Row k="Token covenant" v={shortHash(t.tokenCovId)} />}
+              <Row k="Rung covenant" v={<CopyButton text={t.rungCovId} label={shortHash(t.rungCovId)} />} />
+              {t.tokenCovId && <Row k="Token covenant" v={<CopyButton text={t.tokenCovId} label={shortHash(t.tokenCovId)} />} />}
               <Row k="Standard" v="KCC20" />
               <Row k="Network" v="Kaspa testnet-10" />
-              {t.creatorWallet && <Row k="Creator" v={shortHash(t.creatorWallet)} />}
+              {t.creatorWallet && (
+                <Row k="Creator" v={
+                  <a href={EXPLORER_ADDR + t.creatorWallet} target="_blank" rel="noreferrer"
+                     style={{ color: C.jade, textDecoration: "none" }}>
+                    {shortHash(t.creatorWallet)} ↗
+                  </a>
+                } />
+              )}
             </div>
           </div>
         </div>

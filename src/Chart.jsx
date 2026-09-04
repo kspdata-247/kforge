@@ -101,9 +101,9 @@ function mockCandles(tf) {
   return out;
 }
 
-function CandleChart({ tokenId }) {
+function CandleChart({ tokenId, initialTf = "1h" }) {
   const wrap = useRef(null);
-  const [tf, setTf] = useState("1h");
+  const [tf, setTf] = useState(initialTf);
   const [type, setType] = useState("candles");
 
   useEffect(() => {
@@ -185,7 +185,8 @@ function CandleChart({ tokenId }) {
 /* route by phase: curve tokens get the bonding curve, pool tokens get candlesticks */
 export default function Chart({ tokenId, token }) {
   const graduated = token && token.phase === "Graduated";
-  if (graduated) return <CandleChart tokenId={tokenId} />;
+  // a fresh pool has minutes of history, so 5m shows something; 1h shows one bar
+  if (graduated) return <CandleChart tokenId={tokenId} initialTf="5m" />;
   if (token) return <BondingCurve t={token} />;
   return <CandleChart tokenId={tokenId} />;
 }

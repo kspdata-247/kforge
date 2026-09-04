@@ -22,6 +22,7 @@ export const SOMPI = 1e8;
 export const TOKENS_PER_STEP = 1_000_000;   // covenant granularity
 export const TOTAL_SUPPLY = 1_000_000_000;  // 1B fixed for every KForge token
 export const EXPLORER_TX = "https://explorer-tn10.kaspa.org/txs/";
+export const EXPLORER_ADDR = "https://explorer-tn10.kaspa.org/addresses/";
 
 /* ---- step <-> token conversion (the ONLY place this happens) ---- */
 export const toTokens = (steps) => (steps || 0) * TOKENS_PER_STEP;
