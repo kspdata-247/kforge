@@ -116,6 +116,14 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         const res = await pollExecute(swapExecute, { tokenId: t.rungCovId, addKas, buyer: wallet },
           (s) => setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
         finish(`Swapped for ${fmtTokens(quote.youReceive)} ${t.ticker}`, res.txid);
+        // Pool holdings fragment exactly like curve ones: each swap-buy creates its own
+        // UTXO and a swap-sell spends only the largest. Without this they accumulated
+        // to five UTXOs and most of the balance became unsellable.
+        setTimeout(() => {
+          consolidate({ tokenId: t.rungCovId, wallet })
+            .then((r) => r.txid && console.log("consolidated:", r.txid))
+            .catch(() => {});
+        }, 12000);
       } else if (side === "buy") {
         const qty = quote.qty;
         const { depositAddr, costSompi } = await buyDeposit({ tokenId: t.rungCovId, qty, buyer: wallet });
