@@ -56,7 +56,6 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
   const totalCost = data?.totalCostKas || 0;
   const totalPnl = data?.totalPnlKas || 0;
   const pnlUp = totalPnl >= 0;
-  const anyUnverified = positions.some((p) => !p.verified);
 
   return (
     <Shell>
@@ -80,26 +79,8 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
           padding: "11px 14px", color: C.red, fontSize: 13.5, marginBottom: 16 }}>{err}</div>
       )}
 
-      {positions.some((p) => p.onChain === -1) && (
-        <div style={{
-          background: C.panel2, border: `1px solid ${C.line}`, borderRadius: 11,
-          padding: "11px 14px", fontSize: 12.5, color: C.ash, marginBottom: 16, lineHeight: 1.55,
-        }}>
-          Positions marked "not checked" have not been verified against chain yet. Chain
-          verification is recorded as you trade, so older positions confirm the next time
-          you buy or sell them.
-        </div>
-      )}
-      {anyUnverified && (
-        <div style={{
-          background: C.panel2, border: `1px solid ${C.line}`, borderRadius: 11,
-          padding: "11px 14px", fontSize: 12.5, color: C.ash, marginBottom: 16, lineHeight: 1.55,
-        }}>
-          Some positions could not be confirmed on chain. Holdings are covenant UTXOs whose
-          address depends on the exact amount and the token's parameters, so tokens traded
-          before a parameter change sit at addresses that can no longer be derived.
-        </div>
-      )}
+
+
 
       {/* positions */}
       <SectionTitle>Positions</SectionTitle>
@@ -119,7 +100,7 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
                   <Th>Value</Th>
                   <Th>Cost</Th>
                   <Th>P&L</Th>
-                  <Th pad>On chain</Th>
+                  <Th pad>Ledger</Th>
                 </tr>
               </thead>
               <tbody>
@@ -154,22 +135,10 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
                       <Td color={p.pnlKas === 0 ? C.ash : up ? C.jade : C.red}>
                         {up ? "+" : ""}{fmtKas(p.pnlKas, 2)}
                       </Td>
-                      <Td pad>
-                        {p.onChain === -1 ? (
-                          <span style={{ color: C.ashDim, fontSize: 12 }}
-                            title="Not checked against chain yet. It confirms once this position is traded.">
-                            not checked
-                          </span>
-                        ) : p.verified ? (
-                          <span style={{ color: C.jade, fontSize: 12 }} title="balance confirmed on chain">
-                            ✓ {fmtTokens(p.onChain)}
-                          </span>
-                        ) : (
-                          <span style={{ color: C.amber, fontSize: 12 }}
-                            title={`ledger ${p.balance}, found ${p.onChain} on chain`}>
-                            {p.onChain > 0 ? `partial ${fmtTokens(p.onChain)}` : "unconfirmed"}
-                          </span>
-                        )}
+                      <Td pad dim>
+                        {p.ledgerBalance != null && p.ledgerBalance !== p.balance
+                          ? `ledger ${fmtTokens(p.ledgerBalance)}`
+                          : ""}
                       </Td>
                     </tr>
                   );
