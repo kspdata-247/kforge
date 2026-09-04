@@ -210,7 +210,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
         <div style={{ background: C.panel2, borderRadius: 10, padding: 14, margin: "10px 0 20px", display: "grid", gap: 8 }}>
           <Row k="Graduation raises" v="~300,000 KAS" dim />
           <Row k="Supply" v="1B fixed · 800M curve / 200M pool" dim />
-          <Row k="Graduation at" v="800 sold → AMM pool" dim />
+          <Row k="Graduation at" v="800M sold, then an AMM pool" dim />
           <Row k="Curve fees" v="1% protocol · 1% burn" dim />
           <Row k="Pool fees" v="50% protocol · 50% creator" dim />
           <Row k="Forge cost" v="free" dim />

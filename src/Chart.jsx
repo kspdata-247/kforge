@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createChart, ColorType } from "lightweight-charts";
 import { getCandles } from "./api";
+import { fmtTokens, toTokens, fmtPricePerToken } from "./ui";
 
 const C = {
   base: "#0D1311", panel: "#111917", line: "#1E2A26",
@@ -44,7 +45,7 @@ function BondingCurve({ t }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <span style={{ fontSize: 13, fontWeight: 600, color: C.bone }}>Bonding curve</span>
         <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 12.5, color: C.jade }}>
-          {sold.toLocaleString()} / {supply.toLocaleString()} sold · {pct}%
+          {fmtTokens(toTokens(sold))} / {fmtTokens(toTokens(supply))} sold · {pct}%
         </span>
       </div>
       <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display: "block" }}>
@@ -75,11 +76,11 @@ function BondingCurve({ t }) {
         {/* current position */}
         <circle cx={cx} cy={cy} r="6" fill={C.jadeLight} stroke={C.base} strokeWidth="2" />
         <text x={cx} y={cy - 14} textAnchor="middle" fill={C.bone}
-          style={{ font: "600 11px 'JetBrains Mono',monospace" }}>{priceAt(sold).toLocaleString()} sompi</text>
+          style={{ font: "600 11px 'JetBrains Mono',monospace" }}>{fmtPricePerToken(priceAt(sold) / 1e6)} KAS</text>
       </svg>
       <div style={{ fontSize: 12, color: C.ash, marginTop: 8, lineHeight: 1.5 }}>
         Price rises deterministically as tokens sell, set by the covenant rather than a pool. At{" "}
-        {supply.toLocaleString()} sold the curve graduates into an ownerless AMM, and trading (with
+        {fmtTokens(toTokens(supply))} sold the curve graduates into an ownerless AMM, and trading (with
         a candlestick chart) begins.
       </div>
     </div>

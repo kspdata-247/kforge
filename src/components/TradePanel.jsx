@@ -250,12 +250,18 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
 
           {presets.length > 0 && (
             <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-              {presets.map((v) => (
+              {presets.map((v, i) => (
                 <button key={v} onClick={() => setAmount(String(v))} disabled={busy} style={{
                   flex: 1, background: C.panel2, border: `1px solid ${C.line}`, color: C.ash,
                   fontSize: 12, fontFamily: MONO, padding: "6px 4px", borderRadius: 7,
                   cursor: busy ? "default" : "pointer",
-                }}>{graduated ? `${v}` : fmtTokens(v)}</button>
+                }}>{
+                  // sell presets are fractions of the holding, so label them that way:
+                  // raw token counts read as arbitrary numbers
+                  side === "sell"
+                    ? (["25%", "50%", "75%", "Max"][i] || fmtTokens(v))
+                    : graduated ? `${v}` : fmtTokens(v)
+                }</button>
               ))}
             </div>
           )}
