@@ -13,6 +13,9 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
   const [tab, setTab] = useState("stats");
   const [trades, setTrades] = useState([]);
   const [tradePage, setTradePage] = useState(0);
+  // Bumped when a trade completes so the page refreshes at once instead of waiting
+  // out its own 15s poll.
+  const [nonce, setNonce] = useState(0);
   const graduated = t.phase === "Graduated";
   const p = progress(t);
 
@@ -25,7 +28,7 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
     load();
     const iv = setInterval(load, 15000);
     return () => { dead = true; clearInterval(iv); };
-  }, [t.rungCovId]);
+  }, [t.rungCovId, nonce]);
 
   return (
     <div style={{ maxWidth: 1180, margin: "0 auto", padding: "0 24px 80px" }}>
@@ -176,7 +179,8 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
 
         {/* right column: trade panel */}
         <div>
-          <TradePanel t={t} wallet={wallet} onConnect={onConnect} onDone={onRefresh} />
+          <TradePanel t={t} wallet={wallet} onConnect={onConnect}
+            onDone={() => { setNonce((n) => n + 1); onRefresh?.(); }} />
           <StatsPanel tokenId={t.id} />
           <HoldersPanel tokenId={t.id} ticker={t.ticker} wallet={wallet} />
           <TransactionsPanel tokenId={t.id} ticker={t.ticker} />
