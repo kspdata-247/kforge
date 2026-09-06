@@ -234,11 +234,17 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
             <label style={{ fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em" }}>
               {inputLabel}
             </label>
-            {side === "sell" && spendable != null && (
-              <button onClick={() => setAmount(String(spendable))} style={{
-                background: "none", border: "none", color: C.jade, fontSize: 11.5,
-                fontFamily: MONO, cursor: "pointer", padding: 0,
-              }}>holding {fmtTokens(spendable)} · max</button>
+            {side === "sell" && (
+              spendable == null ? (
+                <span style={{ color: C.ashDim, fontSize: 11.5, fontFamily: MONO }}>checking balance…</span>
+              ) : spendable === 0 ? (
+                <span style={{ color: C.ashDim, fontSize: 11.5, fontFamily: MONO }}>nothing to sell</span>
+              ) : (
+                <button onClick={() => setAmount(String(spendable))} style={{
+                  background: "none", border: "none", color: C.jade, fontSize: 11.5,
+                  fontFamily: MONO, cursor: "pointer", padding: 0,
+                }}>holding {fmtTokens(spendable)} · max</button>
+              )
             )}
             {!graduated && side === "buy" && (
               <span style={{ fontSize: 11.5, color: C.ashDim, fontFamily: MONO }}>

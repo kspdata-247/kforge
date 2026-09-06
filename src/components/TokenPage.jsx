@@ -12,6 +12,7 @@ import Chart from "../Chart.jsx";
 export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, onRefresh }) {
   const [tab, setTab] = useState("stats");
   const [trades, setTrades] = useState([]);
+  const [tradePage, setTradePage] = useState(0);
   const graduated = t.phase === "Graduated";
   const p = progress(t);
 
@@ -212,7 +213,7 @@ function TradesTable({ trades, ticker }) {
           </tr>
         </thead>
         <tbody>
-          {trades.slice(0, 40).map((r, i) => {
+          {trades.slice(tradePage * 10, tradePage * 10 + 10).map((r, i) => {
             const buy = (r.side || r.kind || "buy").toLowerCase().includes("buy");
             return (
               <tr key={i} style={{ borderBottom: `1px solid ${C.line}` }}>
@@ -229,6 +230,22 @@ function TradesTable({ trades, ticker }) {
           })}
         </tbody>
       </table>
+      {trades.length > 10 && (
+        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 14, padding: "12px 0" }}>
+          <button onClick={() => setTradePage((p) => Math.max(0, p - 1))} disabled={tradePage === 0}
+            style={{ background: "none", border: `1px solid ${C.line}`, borderRadius: 7, padding: "5px 12px",
+              color: tradePage === 0 ? C.ashDim : C.bone, fontSize: 12.5,
+              cursor: tradePage === 0 ? "default" : "pointer" }}>Previous</button>
+          <span style={{ fontSize: 12.5, color: C.ash, fontFamily: MONO }}>
+            {tradePage + 1} of {Math.ceil(trades.length / 10)}
+          </span>
+          <button onClick={() => setTradePage((p) => Math.min(Math.ceil(trades.length / 10) - 1, p + 1))}
+            disabled={tradePage >= Math.ceil(trades.length / 10) - 1}
+            style={{ background: "none", border: `1px solid ${C.line}`, borderRadius: 7, padding: "5px 12px",
+              color: tradePage >= Math.ceil(trades.length / 10) - 1 ? C.ashDim : C.bone, fontSize: 12.5,
+              cursor: tradePage >= Math.ceil(trades.length / 10) - 1 ? "default" : "pointer" }}>Next</button>
+        </div>
+      )}
     </div>
   );
 }

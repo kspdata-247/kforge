@@ -129,6 +129,25 @@ function CandleChart({ tokenId, initialTf = "1h" }) {
       width: wrap.current.clientWidth, height: 380,
     });
     let cancelled = false;
+    // Series handles live out here so the poll can push new data into the EXISTING
+    // chart. Rebuilding it every tick would flicker and throw away the user's zoom.
+    let priceSeries = null, volSeries = null;
+    const shape = (raw) => {
+      const P = 1e6 * 1e8;
+      return (raw || []).map((d) => ({
+        t: d.t, o: d.o / P, h: d.h / P, l: d.l / P, c: d.c / P, v: (d.v || 0) / 1e8,
+      }));
+    };
+    const push = (data) => {
+      if (!priceSeries) return;
+      if (type === "candles") {
+        priceSeries.setData(data.map((d) => ({ time: d.t, open: d.o, high: d.h, low: d.l, close: d.c })));
+      } else {
+        priceSeries.setData(data.map((d) => ({ time: d.t, value: d.c })));
+      }
+      volSeries && volSeries.setData(data.map((d) => ({ time: d.t, value: d.v,
+        color: d.c >= d.o ? "rgba(0,207,155,.30)" : "rgba(255,107,92,.30)" })));
+    };
     (async () => {
       let data = null;
       try { data = await getCandles(tokenId, tf); } catch (e) {}
@@ -164,10 +183,16 @@ function CandleChart({ tokenId, initialTf = "1h" }) {
       vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
       vol.setData(data.map((d) => ({ time: d.t, value: d.v, color: d.c >= d.o ? "rgba(0,207,155,.30)" : "rgba(255,107,92,.30)" })));
       chart.timeScale().fitContent();
+      priceSeries = series; volSeries = vol;
     })();
+    // The chart only ever loaded once, so a trade did not appear until the component
+    // remounted. Poll on the backend's own tick cadence.
+    const poll = setInterval(async () => {
+      try { const raw = await getCandles(tokenId, tf); if (!cancelled) push(shape(raw)); } catch (e) {}
+    }, 10000);
     const onResize = () => wrap.current && chart.applyOptions({ width: wrap.current.clientWidth });
     window.addEventListener("resize", onResize);
-    return () => { cancelled = true; window.removeEventListener("resize", onResize); chart.remove(); };
+    return () => { cancelled = true; clearInterval(poll); window.removeEventListener("resize", onResize); chart.remove(); };
   }, [tokenId, tf, type]);
 
   return (

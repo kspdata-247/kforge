@@ -16,6 +16,7 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
+  const [histPage, setHistPage] = useState(0);
 
   const load = useCallback(() => {
     if (!wallet) return;
@@ -56,6 +57,8 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
   const totalCost = data?.totalCostKas || 0;
   const totalPnl = data?.totalPnlKas || 0;
   const pnlUp = totalPnl >= 0;
+  const creatorFees = data?.creatorFeesKas || 0;
+  const created = data?.createdTokens || [];
 
   return (
     <Shell>
@@ -72,7 +75,38 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
              color={totalPnl === 0 ? C.bone : pnlUp ? C.jade : C.red} />
         <Big label="Positions" value={String(positions.length)}
              sub={data ? `${data.trades?.length || 0} trades` : ""} />
+        {created.length > 0 && (
+          <Big label="Creator fees" value={`${fmtKas(creatorFees, 2)} KAS`}
+               sub={fmtUsd(creatorFees, kasUsd)} color={C.amber} />
+        )}
       </div>
+      {created.length > 0 && (
+        <>
+          <SectionTitle>Tokens you created</SectionTitle>
+          <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14,
+            padding: 8, marginBottom: 20 }}>
+            {created.map((c) => (
+              <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 12,
+                padding: "9px 10px", borderRadius: 8 }}>
+                <span style={{ fontSize: 14, color: C.bone, fontWeight: 600, minWidth: 120 }}>
+                  {c.name} <span style={{ color: C.ash, fontWeight: 400 }}>${c.ticker}</span>
+                </span>
+                <span style={{ fontSize: 12.5, color: C.ash, fontFamily: MONO, flex: 1 }}>
+                  {fmtKas(c.volumeKas, 0)} KAS traded
+                </span>
+                <span style={{ fontSize: 13.5, color: C.amber, fontFamily: MONO }}>
+                  {fmtKas(c.feesEarnedKas, 2)} KAS
+                </span>
+              </div>
+            ))}
+          </div>
+          <p style={{ fontSize: 12.5, color: C.ashDim, margin: "-12px 0 22px", lineHeight: 1.5 }}>
+            Calculated from trades recorded by this server: half the 1% fee on each one.
+            Your wallet is an ordinary address, so this figure cannot be read back off
+            the chain and is an accounting of what the covenants paid you.
+          </p>
+        </>
+      )}
 
       {err && (
         <div style={{ background: C.redDim, border: `1px solid ${C.red}`, borderRadius: 11,
@@ -163,7 +197,7 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
         <Empty>No trades yet.</Empty>
       ) : (
         <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14, padding: 8 }}>
-          {data.trades.map((tr, i) => {
+          {data.trades.slice(histPage * 10, histPage * 10 + 10).map((tr, i) => {
             const buy = String(tr.side).toLowerCase() === "buy";
             const tok = tokens.find((x) => x.id === tr.token);
             return (
@@ -186,6 +220,22 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
               </a>
             );
           })}
+          {data.trades.length > 10 && (
+            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 14, padding: "10px 0 4px" }}>
+              <button onClick={() => setHistPage((p) => Math.max(0, p - 1))} disabled={histPage === 0}
+                style={{ background: "none", border: `1px solid ${C.line}`, borderRadius: 7, padding: "5px 12px",
+                  color: histPage === 0 ? C.ashDim : C.bone, fontSize: 12.5,
+                  cursor: histPage === 0 ? "default" : "pointer" }}>Previous</button>
+              <span style={{ fontSize: 12.5, color: C.ash, fontFamily: MONO }}>
+                {histPage + 1} of {Math.ceil(data.trades.length / 10)}
+              </span>
+              <button onClick={() => setHistPage((p) => Math.min(Math.ceil(data.trades.length / 10) - 1, p + 1))}
+                disabled={histPage >= Math.ceil(data.trades.length / 10) - 1}
+                style={{ background: "none", border: `1px solid ${C.line}`, borderRadius: 7, padding: "5px 12px",
+                  color: histPage >= Math.ceil(data.trades.length / 10) - 1 ? C.ashDim : C.bone, fontSize: 12.5,
+                  cursor: histPage >= Math.ceil(data.trades.length / 10) - 1 ? "default" : "pointer" }}>Next</button>
+            </div>
+          )}
         </div>
       )}
 
