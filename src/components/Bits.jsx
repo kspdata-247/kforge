@@ -5,7 +5,9 @@ import { API_BASE } from "../api";
 /* ---------------------------- Rung ladder --------------------------------- */
 export function RungLadder({ progress = 0, graduated = false, size = 26 }) {
   const rungs = [0, 1, 2, 3];
-  const tile = size * 0.36;
+  // Four tiles at the old step put the top one at y = -0.083 * size, so it was
+  // clipped by the viewBox. Scaled so the stack fits exactly.
+  const tile = size * 0.32;
   const step = tile * 0.93;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: "block" }}>
