@@ -172,9 +172,22 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     // 3s is before the new token UTXO has settled, so the panel showed the pre-trade
     // balance and the next trade was sized against a number that no longer existed.
     // Refresh twice: once early for responsiveness, once late for accuracy.
+    // A token UTXO settles at a variable time, so a fixed delay reads the pre-trade
+    // balance and the next trade is sized against tokens that are already gone.
+    // Poll until the number actually changes, then stop.
+    const before = graduated ? poolHoldings : holdings;
     setHoldings(null); setPoolHoldings(null);
-    setTimeout(() => { refreshHoldings(); onDone?.(); }, 3000);
-    setTimeout(() => { refreshHoldings(); }, 15000);
+    onDone?.();
+    let tries = 0;
+    const iv = setInterval(async () => {
+      tries += 1;
+      try {
+        const r = await getHoldings(t.rungCovId, wallet);
+        const now = graduated ? (r.poolRaw || 0) : (r.balanceRaw || 0);
+        setHoldings(r.balanceRaw || 0); setPoolHoldings(r.poolRaw || 0);
+        if (now !== before || tries >= 20) clearInterval(iv);
+      } catch { if (tries >= 20) clearInterval(iv); }
+    }, 3000);
   }
 
   /* --------------------------- render --------------------------- */
