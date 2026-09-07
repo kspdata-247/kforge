@@ -253,9 +253,19 @@ export default function App() {
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <RungLadder progress={0.66} graduated size={20} />
-            <span style={{ fontSize: 13, color: C.ash }}>KForge · permissionless by construction</span>
+            <span style={{ fontSize: 13, color: C.ash }}>
+              Running on Kaspa testnet-10. Tokens here carry no value.
+            </span>
           </div>
-          <div style={{ fontSize: 12, color: C.ashDim, fontFamily: MONO }}>testnet-10 · KCC20</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+            <a href="https://kforge.xyz" style={{ fontSize: 13, color: C.ash, textDecoration: "none" }}>
+              kforge.xyz
+            </a>
+            <a href="https://x.com/KForge_xyz" target="_blank" rel="noreferrer"
+               style={{ fontSize: 13, color: C.ash, textDecoration: "none" }}>
+              X
+            </a>
+          </div>
         </div>
       </footer>
     </div>
