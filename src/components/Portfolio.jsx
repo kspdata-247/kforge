@@ -31,8 +31,12 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     if (!wallet) return;
-    const iv = setInterval(load, 30000);
-    return () => clearInterval(iv);
+    // the most expensive endpoint we poll: it can trigger chain lookups, so only
+    // while visible, and once on return
+    const tick = () => { if (!document.hidden) load(); };
+    document.addEventListener("visibilitychange", tick);
+    const iv = setInterval(tick, 45000);
+    return () => { clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
   }, [wallet, load]);
 
   if (!wallet) {

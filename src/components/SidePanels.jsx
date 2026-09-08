@@ -60,8 +60,11 @@ export function StatsPanel({ tokenId }) {
         .then((d) => { if (!dead) setS(d); })
         .catch(() => {});
     load();
-    const iv = setInterval(load, 15000);
-    return () => { dead = true; clearInterval(iv); };
+    // only while the tab is visible; refresh on return
+    const tick = () => { if (!document.hidden) load(); };
+    document.addEventListener("visibilitychange", tick);
+    const iv = setInterval(tick, 20000);
+    return () => { dead = true; clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
   }, [tokenId, tf]);
 
   const tabs = [["5m", "5m"], ["1h", "1h"], ["1d", "24h"]];
@@ -130,8 +133,11 @@ export function HoldersPanel({ tokenId, ticker, wallet }) {
         .then((x) => { if (!dead) setD(x); })
         .catch(() => {});
     load();
-    const iv = setInterval(load, 20000);
-    return () => { dead = true; clearInterval(iv); };
+    // only while the tab is visible; refresh on return
+    const tick = () => { if (!document.hidden) load(); };
+    document.addEventListener("visibilitychange", tick);
+    const iv = setInterval(tick, 25000);
+    return () => { dead = true; clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
   }, [tokenId]);
 
   return (
@@ -192,8 +198,11 @@ export function TransactionsPanel({ tokenId, ticker }) {
         .then((x) => { if (!dead && Array.isArray(x)) setRows(x); })
         .catch(() => {});
     load();
-    const iv = setInterval(load, 10000);
-    return () => { dead = true; clearInterval(iv); };
+    // only while the tab is visible; refresh on return
+    const tick = () => { if (!document.hidden) load(); };
+    document.addEventListener("visibilitychange", tick);
+    const iv = setInterval(tick, 20000);
+    return () => { dead = true; clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
   }, [tokenId]);
 
   return (

@@ -187,12 +187,16 @@ function CandleChart({ tokenId, initialTf = "1h" }) {
     })();
     // The chart only ever loaded once, so a trade did not appear until the component
     // remounted. Poll on the backend's own tick cadence.
-    const poll = setInterval(async () => {
+    const refresh = async () => {
       try { const raw = await getCandles(tokenId, tf); if (!cancelled) push(shape(raw)); } catch (e) {}
-    }, 10000);
+    };
+    // only while visible, and once on return
+    const tick = () => { if (!document.hidden) refresh(); };
+    document.addEventListener("visibilitychange", tick);
+    const poll = setInterval(tick, 20000);
     const onResize = () => wrap.current && chart.applyOptions({ width: wrap.current.clientWidth });
     window.addEventListener("resize", onResize);
-    return () => { cancelled = true; clearInterval(poll); window.removeEventListener("resize", onResize); chart.remove(); };
+    return () => { cancelled = true; clearInterval(poll); document.removeEventListener("visibilitychange", tick); window.removeEventListener("resize", onResize); chart.remove(); };
   }, [tokenId, tf, type]);
 
   return (

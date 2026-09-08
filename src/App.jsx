@@ -73,8 +73,14 @@ export default function App() {
 
   useEffect(() => {
     load();
-    const iv = setInterval(load, 12000);
-    return () => clearInterval(iv);
+    // A background tab polling every 12s served no one and accounted for most of the
+    // request volume. Poll only while visible, and refresh once on return so the page
+    // is current when someone comes back to it.
+    const tick = () => { if (!document.hidden) load(); };
+    const onVisible = () => { if (!document.hidden) load(); };
+    document.addEventListener("visibilitychange", onVisible);
+    const iv = setInterval(tick, 15000);
+    return () => { clearInterval(iv); document.removeEventListener("visibilitychange", onVisible); };
   }, [load]);
 
   // reconnect silently if Kasware is already authorised
