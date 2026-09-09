@@ -128,8 +128,8 @@ export default function CompetitionPanel({ t, wallet }) {
       ) : (
         <p style={{ fontSize: 13, color: C.ash, lineHeight: 1.6, margin: "10px 0 0", maxWidth: "70ch" }}>
           Offer prizes to whoever trades your token most in a window you choose. Pay one
-          place or fifty. A prize can be anything you like — KAS, your own token, merch,
-          a whitelist spot, a call with you. KForge tracks the standings; you pay the
+          place or fifty. A prize can be anything you like: KAS, your own token, merch,
+          a whitelist spot or anything else. KForge tracks the standings; you pay the
           winners yourself.
         </p>
       )}
