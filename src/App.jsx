@@ -4,6 +4,7 @@ import { C, MONO } from "./ui";
 import { RungLadder } from "./components/Bits";
 import Explore from "./components/Explore";
 import Portfolio from "./components/Portfolio";
+import CreatorPage from "./components/CreatorPage";
 import TokenPage from "./components/TokenPage";
 import LaunchModal from "./LaunchModal.jsx";
 
@@ -42,9 +43,23 @@ function fromApi(v) {
   };
 }
 
+// Nothing in the app was linkable: every visitor landed on home regardless of URL,
+// so a creator could not share their token page and back navigation did nothing.
+// A hash is enough here — no router, no server rewrites.
+function readHash() {
+  const h = (window.location.hash || "").replace(/^#\/?/, "");
+  const [kind, arg] = h.split("/");
+  if (kind === "token" && arg) return { view: "token", id: decodeURIComponent(arg) };
+  if (kind === "creator" && arg) return { view: "creator", wallet: decodeURIComponent(arg) };
+  if (kind === "portfolio") return { view: "portfolio" };
+  return { view: "home" };
+}
+
 export default function App() {
-  const [view, setView] = useState("home");
-  const [activeId, setActiveId] = useState(null);
+  const initial = readHash();
+  const [view, setView] = useState(initial.view);
+  const [activeId, setActiveId] = useState(initial.id || null);
+  const [creatorWallet, setCreatorWallet] = useState(initial.wallet || null);
   const [wallet, setWallet] = useState(null);
   const [walletErr, setWalletErr] = useState("");
   const [launching, setLaunching] = useState(false);
@@ -112,7 +127,29 @@ export default function App() {
     }
   };
 
+  // keep the address bar in step with the view, so every page can be linked to
+  useEffect(() => {
+    const want =
+      view === "token" && activeId ? `#/token/${activeId}` :
+      view === "creator" && creatorWallet ? `#/creator/${encodeURIComponent(creatorWallet)}` :
+      view === "portfolio" ? "#/portfolio" : "#/";
+    if (window.location.hash !== want) window.history.replaceState(null, "", want);
+  }, [view, activeId, creatorWallet]);
+
+  // browser back / forward
+  useEffect(() => {
+    const onPop = () => {
+      const h = readHash();
+      setView(h.view);
+      setActiveId(h.id || null);
+      setCreatorWallet(h.wallet || null);
+    };
+    window.addEventListener("hashchange", onPop);
+    return () => window.removeEventListener("hashchange", onPop);
+  }, []);
+
   const open = (t) => { setActiveId(t.rungCovId); setView("token"); window.scrollTo(0, 0); };
+  const openCreator = (w) => { setCreatorWallet(w); setView("creator"); window.scrollTo(0, 0); };
   const active = tokens.find((t) => t.rungCovId === activeId);
 
   return (
@@ -227,6 +264,14 @@ export default function App() {
         </>
       )}
 
+      {view === "creator" && creatorWallet && (
+        <CreatorPage
+          wallet={creatorWallet}
+          kasUsd={kasUsd}
+          onOpenToken={(id) => { setActiveId(id); setView("token"); window.scrollTo(0, 0); }}
+          onBack={() => setView("home")}
+        />
+      )}
       {view === "token" && active && (
         <TokenPage t={active} kasUsd={kasUsd} wallet={wallet} onConnect={connect}
           onBack={() => setView("home")} onRefresh={load} />
