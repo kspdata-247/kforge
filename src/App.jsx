@@ -5,6 +5,7 @@ import { RungLadder } from "./components/Bits";
 import Explore from "./components/Explore";
 import Portfolio from "./components/Portfolio";
 import CreatorPage from "./components/CreatorPage";
+import Leaderboard from "./components/Leaderboard";
 import TokenPage from "./components/TokenPage";
 import LaunchModal from "./LaunchModal.jsx";
 
@@ -51,6 +52,7 @@ function readHash() {
   const [kind, arg] = h.split("/");
   if (kind === "token" && arg) return { view: "token", id: decodeURIComponent(arg) };
   if (kind === "creator" && arg) return { view: "creator", wallet: decodeURIComponent(arg) };
+  if (kind === "leaderboard") return { view: "leaderboard" };
   if (kind === "portfolio") return { view: "portfolio" };
   return { view: "home" };
 }
@@ -132,6 +134,7 @@ export default function App() {
     const want =
       view === "token" && activeId ? `#/token/${activeId}` :
       view === "creator" && creatorWallet ? `#/creator/${encodeURIComponent(creatorWallet)}` :
+      view === "leaderboard" ? "#/leaderboard" :
       view === "portfolio" ? "#/portfolio" : "#/";
     if (window.location.hash !== want) window.history.replaceState(null, "", want);
   }, [view, activeId, creatorWallet]);
@@ -197,6 +200,11 @@ export default function App() {
             <span style={{ fontSize: 19, fontWeight: 800, color: C.bone, letterSpacing: "-0.02em" }}>KForge</span>
           </button>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <button onClick={() => setView("leaderboard")} style={{
+              background: "none", border: "none",
+              color: view === "leaderboard" ? C.jade : C.ash,
+              padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
+            }}>Leaderboard</button>
             {wallet && (
               <button onClick={() => setView("portfolio")} style={{
                 background: "none", border: "none",
@@ -265,6 +273,12 @@ export default function App() {
         </>
       )}
 
+      {view === "leaderboard" && (
+        <Leaderboard kasUsd={kasUsd}
+          onOpenToken={(id) => { setActiveId(id); setView("token"); window.scrollTo(0, 0); }}
+          onOpenCreator={(w) => { setCreatorWallet(w); setView("creator"); window.scrollTo(0, 0); }}
+          onBack={() => setView("home")} />
+      )}
       {view === "creator" && creatorWallet && (
         <CreatorPage
           wallet={creatorWallet}
