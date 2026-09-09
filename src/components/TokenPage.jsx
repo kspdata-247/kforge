@@ -67,6 +67,13 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
             {t.x && <SocialLink href={t.x} label="X" />}
             {t.tg && <SocialLink href={t.tg} label="Telegram" />}
             {t.web && <SocialLink href={t.web} label="Website" />}
+            {t.creatorWallet && (
+              <button onClick={() => onOpenCreator?.(t.creatorWallet)} style={{
+                fontSize: 12, color: C.ash, background: "none", cursor: "pointer",
+                border: `1px solid ${C.line}`, padding: "4px 9px", borderRadius: 7,
+                fontFamily: "inherit",
+              }}>by {shortHash(t.creatorWallet)}</button>
+            )}
           </div>
         </div>
         <div style={{ textAlign: "right", minWidth: 150 }}>
@@ -167,10 +174,10 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
               <Row k="Network" v="Kaspa testnet-10" />
               {t.creatorWallet && (
                 <Row k="Creator" v={
-                  <button onClick={() => onOpenCreator?.(t.creatorWallet)} style={{
-                    background: "none", border: "none", padding: 0, cursor: "pointer",
-                    color: C.jade, fontSize: 13.5, fontFamily: MONO,
-                  }}>{shortHash(t.creatorWallet)}</button>
+                  <a href={EXPLORER_ADDR + t.creatorWallet} target="_blank" rel="noreferrer"
+                     style={{ color: C.jade, textDecoration: "none" }}>
+                    {shortHash(t.creatorWallet)} ↗
+                  </a>
                 } />
               )}
             </div>
