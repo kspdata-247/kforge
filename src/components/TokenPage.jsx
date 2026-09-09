@@ -5,6 +5,7 @@ import {
 } from "../ui";
 import { TokenAvatar, Stat, CopyButton, PhasePill, ProgressBar, Row } from "./Bits";
 import TradePanel from "./TradePanel";
+import CompetitionPanel from "./CompetitionPanel";
 import { StatsPanel, HoldersPanel, TransactionsPanel } from "./SidePanels";
 import { getTrades } from "../api";
 import Chart from "../Chart.jsx";
@@ -186,6 +187,7 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
 
         {/* right column: trade panel */}
         <div>
+          <CompetitionPanel t={t} wallet={wallet} />
           <TradePanel t={t} wallet={wallet} onConnect={onConnect}
             onDone={() => { setNonce((n) => n + 1); onRefresh?.(); }} />
           <StatsPanel tokenId={t.id} />
