@@ -76,7 +76,8 @@ export default function CompetitionPanel({ t, wallet }) {
   const ended = comp && comp.endsAt <= nowS;
 
   const cancel = async () => {
-    if (!confirm("Cancel this competition? Anyone already trading toward it will see it end.")) return;
+    // no confirm dialog: Kasware asks for a signature anyway, which is the real
+    // confirmation and the one the user can't miss
     setBusy(true); setErr("");
     try {
       const signature = await window.kasware.signMessage(cancelMessage(t.rungCovId));
@@ -127,7 +128,9 @@ export default function CompetitionPanel({ t, wallet }) {
       ) : (
         <p style={{ fontSize: 13, color: C.ash, lineHeight: 1.6, margin: "10px 0 0", maxWidth: "70ch" }}>
           Offer prizes to whoever trades your token most in a window you choose. Pay one
-          place or fifty. KForge tracks the standings; you pay the winners yourself.
+          place or fifty. A prize can be anything you like — KAS, your own token, merch,
+          a whitelist spot, a call with you. KForge tracks the standings; you pay the
+          winners yourself.
         </p>
       )}
     </div>
@@ -323,7 +326,7 @@ function SetupForm({ t, wallet, onDone, onCancel }) {
       </label>
 
       <div>
-        <span style={lblText}>Prizes</span>
+        <span style={lblText}>Prizes — anything you like: KAS, tokens, merch, access</span>
         <div style={{ display: "grid", gap: 7 }}>
           {tiers.map((tier, i) => (
             <div key={i} style={{ display: "flex", gap: 7, alignItems: "center" }}>
@@ -334,7 +337,7 @@ function SetupForm({ t, wallet, onDone, onCancel }) {
                 {rankLabel(tier)}
               </span>
               <input value={tier.prize} onChange={(e) => setTier(i, { prize: e.target.value })}
-                maxLength={120} placeholder="500 KAS, 1M tokens, a whitelist spot…"
+                maxLength={120} placeholder="500 KAS, 1M tokens, merch, a whitelist spot…"
                 style={{ ...inp, flex: 1 }} />
               {tiers.length > 1 && i === tiers.length - 1 && (
                 <button onClick={() => removeTier(i)} style={{ ...linkBtn, color: C.red }}>Remove</button>
