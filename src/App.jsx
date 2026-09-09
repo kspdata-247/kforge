@@ -260,7 +260,8 @@ export default function App() {
             </h1>
           </div>
           <Portfolio wallet={wallet} kasUsd={kasUsd} onConnect={connect} tokens={tokens}
-            onOpenToken={(t) => open(t)} />
+            onOpenToken={(t) => open(t)}
+            onOpenCreator={(w) => { setCreatorWallet(w); setView("creator"); window.scrollTo(0, 0); }} />
         </>
       )}
 
@@ -269,12 +270,13 @@ export default function App() {
           wallet={creatorWallet}
           kasUsd={kasUsd}
           onOpenToken={(id) => { setActiveId(id); setView("token"); window.scrollTo(0, 0); }}
-          onBack={() => setView("home")}
+          onBack={() => window.history.length > 1 ? window.history.back() : setView("home")}
         />
       )}
       {view === "token" && active && (
         <TokenPage t={active} kasUsd={kasUsd} wallet={wallet} onConnect={connect}
-          onBack={() => setView("home")} onRefresh={load} />
+          onBack={() => setView("home")} onRefresh={load}
+          onOpenCreator={(w) => { setCreatorWallet(w); setView("creator"); window.scrollTo(0, 0); }} />
       )}
       {view === "token" && !active && (
         <div style={{ maxWidth: 1180, margin: "0 auto", padding: "40px 24px", color: C.ash }}>

@@ -12,7 +12,7 @@ import { TokenAvatar, Spinner, PhasePill } from "./Bits";
    checked against chain rather than taken from the ledger alone.
 ============================================================================ */
 
-export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, tokens = [] }) {
+export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, tokens = [], onOpenCreator }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
@@ -86,7 +86,14 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
       </div>
       {created.length > 0 && (
         <>
-          <SectionTitle>Tokens you created</SectionTitle>
+          <div style={{ display: "flex", alignItems: "baseline",
+            justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+            <SectionTitle>Tokens you created</SectionTitle>
+            <button onClick={() => onOpenCreator?.(wallet)} style={{
+              background: "none", border: "none", padding: 0, cursor: "pointer",
+              color: C.jade, fontSize: 13, marginBottom: 12,
+            }}>View your public creator page</button>
+          </div>
           <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14,
             padding: 8, marginBottom: 20 }}>
             {created.map((c) => (

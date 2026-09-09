@@ -61,7 +61,8 @@ export default function CreatorPage({ wallet, kasUsd = 0, onOpenToken, onBack })
         <div>
           <h1 style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.03em",
             color: C.bone, margin: "0 0 6px" }}>Creator</h1>
-          <span style={{ fontSize: 13, color: C.ash, fontFamily: MONO }}>{shortHash(wallet)}</span>
+          <span style={{ fontSize: 12.5, color: C.ash, fontFamily: MONO,
+            wordBreak: "break-all", display: "block", maxWidth: "62ch" }}>{wallet}</span>
         </div>
         <button onClick={share} style={{
           background: "none", border: `1px solid ${C.line}`, borderRadius: 9,

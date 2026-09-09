@@ -9,7 +9,7 @@ import { StatsPanel, HoldersPanel, TransactionsPanel } from "./SidePanels";
 import { getTrades } from "../api";
 import Chart from "../Chart.jsx";
 
-export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, onRefresh }) {
+export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, onRefresh, onOpenCreator }) {
   const [tab, setTab] = useState("stats");
   const [trades, setTrades] = useState([]);
   const [tradePage, setTradePage] = useState(0);
@@ -167,10 +167,10 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
               <Row k="Network" v="Kaspa testnet-10" />
               {t.creatorWallet && (
                 <Row k="Creator" v={
-                  <a href={EXPLORER_ADDR + t.creatorWallet} target="_blank" rel="noreferrer"
-                     style={{ color: C.jade, textDecoration: "none" }}>
-                    {shortHash(t.creatorWallet)} ↗
-                  </a>
+                  <button onClick={() => onOpenCreator?.(t.creatorWallet)} style={{
+                    background: "none", border: "none", padding: 0, cursor: "pointer",
+                    color: C.jade, fontSize: 13.5, fontFamily: MONO,
+                  }}>{shortHash(t.creatorWallet)}</button>
                 } />
               )}
             </div>
