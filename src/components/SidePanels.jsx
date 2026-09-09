@@ -195,7 +195,7 @@ export function TransactionsPanel({ tokenId, ticker }) {
     const load = () =>
       fetch(`${API_BASE}/tokens/${tokenId}/trades`)
         .then((r) => (r.ok ? r.json() : []))
-        .then((x) => { if (!dead && Array.isArray(x)) setRows(x); })
+        .then((x) => { if (!dead && Array.isArray(x)) setRows(x.slice(0, 20)); })
         .catch(() => {});
     load();
     // only while the tab is visible; refresh on return

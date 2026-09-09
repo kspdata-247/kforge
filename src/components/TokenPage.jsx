@@ -183,16 +183,16 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
               )}
             </div>
           </div>
+          <HoldersPanel tokenId={t.id} ticker={t.ticker} wallet={wallet} />
+          <TransactionsPanel tokenId={t.id} ticker={t.ticker} />
         </div>
 
-        {/* right column: trade panel */}
+        {/* right column: trading and the competition — the things you act on */}
         <div>
           <TradePanel t={t} wallet={wallet} onConnect={onConnect}
             onDone={() => { setNonce((n) => n + 1); onRefresh?.(); }} />
           <CompetitionPanel t={t} wallet={wallet} />
           <StatsPanel tokenId={t.id} />
-          <HoldersPanel tokenId={t.id} ticker={t.ticker} wallet={wallet} />
-          <TransactionsPanel tokenId={t.id} ticker={t.ticker} />
         </div>
       </div>
     </div>
