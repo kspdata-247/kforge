@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { C, MONO, fmtTokens, fmtKas, shortAddr, shortHash, EXPLORER_TX, timeAgo } from "../ui";
-import { useProfiles, WalletLabel } from "../profiles";
 import { API_BASE } from "../api";
 
 /* ============================================================================
@@ -125,7 +124,6 @@ export function StatsPanel({ tokenId }) {
 /* ================================= HOLDERS ================================ */
 export function HoldersPanel({ tokenId, ticker, wallet }) {
   const [d, setD] = useState(null);
-  const profiles = useProfiles((d?.holders || []).map((h) => h.address));
 
   useEffect(() => {
     let dead = false;
@@ -167,9 +165,11 @@ export function HoldersPanel({ tokenId, ticker, wallet }) {
             return (
               <div key={h.address} style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span style={{ fontSize: 11, color: C.ashDim, fontFamily: MONO, width: 16 }}>{i + 1}</span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <WalletLabel wallet={h.address} profiles={profiles} you={!!mine}
-                    size={12} avatar={false} />
+                <span style={{
+                  flex: 1, fontSize: 12, fontFamily: MONO,
+                  color: mine ? C.jade : C.bone, fontWeight: mine ? 700 : 400,
+                }} title={h.address}>
+                  {shortAddr(h.address)}{mine ? " (you)" : ""}
                 </span>
                 <span style={{ fontSize: 12, fontFamily: MONO, color: C.ash }}>
                   {fmtTokens(h.amount)}

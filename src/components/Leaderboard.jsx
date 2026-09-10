@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { C, MONO, fmtKas, fmtUsd } from "../ui";
 import { TokenAvatar, PhasePill } from "./Bits";
-import { useProfiles, WalletLabel } from "../profiles";
 
 const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
 
@@ -20,7 +19,6 @@ export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, on
   const [tokens, setTokens] = useState([]);
   const [creators, setCreators] = useState([]);
   const [loading, setLoading] = useState(true);
-  const profiles = useProfiles(creators.map((c) => c.wallet));
 
   const load = useCallback(() => {
     const j = (path) => fetch(`${API}${path}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -105,8 +103,9 @@ export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, on
           {creators.map((c, i) => (
             <button key={c.wallet} onClick={() => onOpenCreator?.(c.wallet)} style={rowStyle(i)}>
               <Rank n={i + 1} />
-              <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
-                <WalletLabel wallet={c.wallet} profiles={profiles} size={13} link={false} />
+              <span style={{ fontSize: 13, color: C.bone, fontFamily: MONO,
+                flex: 1, textAlign: "left", wordBreak: "break-all" }}>
+                {c.wallet.slice(0, 18)}…{c.wallet.slice(-6)}
               </span>
               <Cell label="Launched" value={`${c.tokensLaunched}`}
                     sub={`${c.tokensGraduated} graduated`} />
