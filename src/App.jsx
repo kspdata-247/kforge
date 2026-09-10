@@ -51,7 +51,10 @@ function fromApi(v) {
 function readHash() {
   // a promoter's link carries ?ref= inside the hash; remember it before parsing
   captureRef(window.location.hash);
-  const h = (window.location.hash || "").replace(/^#\/?/, "");
+  // strip any query first: a promoter's link carries ?ref= after the token id, and
+  // leaving it attached makes the id match no token
+  const raw = (window.location.hash || "").replace(/^#\/?/, "");
+  const h = raw.split("?")[0];
   const [kind, arg] = h.split("/");
   if (kind === "token" && arg) return { view: "token", id: decodeURIComponent(arg) };
   if (kind === "creator" && arg) return { view: "creator", wallet: decodeURIComponent(arg) };
