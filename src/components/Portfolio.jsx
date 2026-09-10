@@ -4,6 +4,7 @@ import {
 } from "../ui";
 import { API_BASE } from "../api";
 import { TokenAvatar, Spinner, PhasePill } from "./Bits";
+import ProfileEditor from "./ProfileEditor";
 
 /* ============================================================================
    KCC20 balances live in covenant UTXOs whose amount is baked into the P2SH
