@@ -6,6 +6,7 @@ import {
 import { TokenAvatar, Stat, CopyButton, PhasePill, ProgressBar, Row } from "./Bits";
 import TradePanel from "./TradePanel";
 import CompetitionPanel from "./CompetitionPanel";
+import ReferralPanel from "./ReferralPanel";
 import { StatsPanel, HoldersPanel, TransactionsPanel } from "./SidePanels";
 import { getTrades } from "../api";
 import Chart from "../Chart.jsx";
@@ -192,6 +193,7 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
           <TradePanel t={t} wallet={wallet} onConnect={onConnect}
             onDone={() => { setNonce((n) => n + 1); onRefresh?.(); }} />
           <CompetitionPanel t={t} wallet={wallet} />
+          <ReferralPanel t={t} wallet={wallet} />
           <StatsPanel tokenId={t.id} />
         </div>
       </div>
