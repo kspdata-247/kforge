@@ -1,3 +1,4 @@
+import { refFor } from "./referral";
 // KForge API client. Set VITE_API_BASE in Vercel env (e.g. https://api.kforge.xyz).
 const BASE = import.meta.env.VITE_API_BASE || "";
 export const API_BASE = BASE;
@@ -37,7 +38,10 @@ export async function buyDeposit(body) {
 }
 export async function buyExecute(body) {
   const r = await fetch(`${BASE}/buy/execute`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    method: "POST", headers: { "Content-Type": "application/json" },
+    // every execute carries the referrer for this token, if the visitor arrived through
+    // a promoter's link. The API discards it unless the creator approved that wallet.
+    body: JSON.stringify({ ...body, ref: refFor(body.tokenId) }),
   });
   if (!r.ok) throw new Error(`buy/execute ${r.status}`);
   return r.json();
@@ -45,7 +49,10 @@ export async function buyExecute(body) {
 
 export async function sellExecute(body) {
   const r = await fetch(`${BASE}/sell/execute`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    method: "POST", headers: { "Content-Type": "application/json" },
+    // every execute carries the referrer for this token, if the visitor arrived through
+    // a promoter's link. The API discards it unless the creator approved that wallet.
+    body: JSON.stringify({ ...body, ref: refFor(body.tokenId) }),
   });
   if (!r.ok) throw new Error(`sell/execute ${r.status}`);
   return r.json();
@@ -60,7 +67,10 @@ export async function sellDeposit(body) {
 }
 export async function submitSigned(path, body) {
   const r = await fetch(`${BASE}${path}`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    method: "POST", headers: { "Content-Type": "application/json" },
+    // every execute carries the referrer for this token, if the visitor arrived through
+    // a promoter's link. The API discards it unless the creator approved that wallet.
+    body: JSON.stringify({ ...body, ref: refFor(body.tokenId) }),
   });
   if (!r.ok) throw new Error(`submit ${r.status}`);
   return r.json();

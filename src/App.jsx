@@ -5,6 +5,7 @@ import { RungLadder } from "./components/Bits";
 import Explore from "./components/Explore";
 import Portfolio from "./components/Portfolio";
 import CreatorPage from "./components/CreatorPage";
+import { captureRef } from "./referral";
 import Leaderboard from "./components/Leaderboard";
 import TokenPage from "./components/TokenPage";
 import LaunchModal from "./LaunchModal.jsx";
@@ -48,6 +49,8 @@ function fromApi(v) {
 // so a creator could not share their token page and back navigation did nothing.
 // A hash is enough here — no router, no server rewrites.
 function readHash() {
+  // a promoter's link carries ?ref= inside the hash; remember it before parsing
+  captureRef(window.location.hash);
   const h = (window.location.hash || "").replace(/^#\/?/, "");
   const [kind, arg] = h.split("/");
   if (kind === "token" && arg) return { view: "token", id: decodeURIComponent(arg) };
