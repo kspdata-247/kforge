@@ -49,8 +49,9 @@ export default function ReferralPanel({ t, wallet }) {
     );
   };
 
-  // only the creator sees this until there is a programme worth showing
-  if (!isCreator && rows.length === 0) return null;
+  // The creator only. Who they pay to promote their token is their arrangement,
+  // and publishing it serves nobody.
+  if (!isCreator) return null;
 
   return (
     <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16,
