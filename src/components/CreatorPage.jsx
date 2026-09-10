@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { C, MONO, fmtKas, fmtUsd, fmtTokens, toTokens, shortHash } from "../ui";
 import { PhasePill, TokenAvatar } from "./Bits";
+import { useProfiles } from "../profiles";
 
 const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
 
@@ -26,6 +27,8 @@ export default function CreatorPage({ wallet, kasUsd = 0, onOpenToken, onBack })
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
+  const profiles = useProfiles([wallet]);
+  const me = profiles[wallet];
 
   const load = useCallback(() => {
     if (!wallet) return;
@@ -60,7 +63,13 @@ export default function CreatorPage({ wallet, kasUsd = 0, onOpenToken, onBack })
         gap: 16, flexWrap: "wrap", marginBottom: 22 }}>
         <div>
           <h1 style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.03em",
-            color: C.bone, margin: "0 0 6px" }}>Creator</h1>
+            color: C.bone, margin: "0 0 6px", display: "flex", alignItems: "center", gap: 12 }}>
+            {me?.avatar && (
+              <img src={`${API}/img/${me.avatar}`} alt="" width={38} height={38}
+                style={{ borderRadius: 10, objectFit: "cover" }} />
+            )}
+            {me?.handle ? `@${me.handle}` : "Creator"}
+          </h1>
           <span style={{ fontSize: 12.5, color: C.ash, fontFamily: MONO,
             wordBreak: "break-all", display: "block", maxWidth: "62ch" }}>{wallet}</span>
         </div>

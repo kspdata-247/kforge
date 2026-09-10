@@ -66,6 +66,8 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
 
   return (
     <Shell>
+      <ProfileEditor wallet={wallet} />
+
       {/* headline */}
       <div style={{
         display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 14, marginBottom: 20,
