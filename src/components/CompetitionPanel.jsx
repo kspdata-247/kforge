@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { C, MONO, fmtKas, EXPLORER_ADDR } from "../ui";
+import { useProfiles, WalletLabel } from "../profiles";
 
 const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
 
@@ -159,6 +160,7 @@ function Running({ comp, standings, wallet, pending, live, ended, isCreator }) {
     return t ? t.prize : null;
   }, [tiers]);
 
+  const profiles = useProfiles(standings.map((x) => x.wallet));
   const paidPlaces = tiers.reduce((n, t) => Math.max(n, t.to), 0);
 
   // Only ranks inside a paying tier: the creator wants a list to pay from, and
@@ -240,13 +242,9 @@ function Running({ comp, standings, wallet, pending, live, ended, isCreator }) {
                 background: mine ? "rgba(0,207,155,.05)" : "transparent" }}>
                 <span style={{ minWidth: 22, fontSize: 12.5, fontFamily: MONO,
                   color: prize ? C.amber : C.ashDim }}>{rank}</span>
-                <a href={EXPLORER_ADDR + s.wallet} target="_blank" rel="noreferrer"
-                  title={s.wallet}
-                  style={{ flex: 1, minWidth: 150, fontSize: 12.5, fontFamily: MONO,
-                    color: C.bone, textDecoration: "none", wordBreak: "break-all" }}>
-                  {s.wallet.slice(0, 14)}…{s.wallet.slice(-5)}
-                  {mine && <span style={{ color: C.jade }}> (you)</span>}
-                </a>
+                <span style={{ flex: 1, minWidth: 150 }}>
+                  <WalletLabel wallet={s.wallet} profiles={profiles} you={mine} />
+                </span>
                 {prize && (
                   <span style={{ fontSize: 11.5, fontFamily: MONO, color: C.amber,
                     minWidth: 92, textAlign: "right" }}>{prize}</span>
