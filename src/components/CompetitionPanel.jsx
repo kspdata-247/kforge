@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
-import { C, MONO, fmtKas } from "../ui";
+import { C, MONO, fmtKas, EXPLORER_ADDR } from "../ui";
 
 const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
 
@@ -15,6 +15,7 @@ const compMessage = (token, starts, ends, metric, tiers) =>
   `kforge:competition:${token}:${starts}:${ends}:${metric}:` +
   tiers.map((t) => `${t.from}-${t.to}:${t.prize}`).join(",");
 const cancelMessage = (token) => `kforge:cancel-competition:${token}`;
+const settleMessage = (token) => `kforge:settle-competition:${token}`;
 
 const ord = (n) => {
   const s = ["th", "st", "nd", "rd"], v = n % 100;
@@ -75,16 +76,21 @@ export default function CompetitionPanel({ t, wallet }) {
   const live = comp && comp.startsAt <= nowS && comp.endsAt > nowS;
   const ended = comp && comp.endsAt <= nowS;
 
-  const cancel = async () => {
+  // Cancel calls a running competition off; settle closes a finished one the creator
+  // has paid out. Kept apart because "cancelled" on a completed competition would read
+  // as though nobody was paid.
+  const finish = async (kind) => {
     // no confirm dialog: Kasware asks for a signature anyway, which is the real
     // confirmation and the one the user can't miss
     setBusy(true); setErr("");
     try {
-      const signature = await window.kasware.signMessage(cancelMessage(t.rungCovId));
+      const signature = await window.kasware.signMessage(
+        kind === "settle" ? settleMessage(t.rungCovId) : cancelMessage(t.rungCovId));
       const r = await fetch(`${API}/competition`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tokenId: t.rungCovId, wallet, tiers: [], metric: "volume",
-                               startsAt: 0, endsAt: 0, signature, cancel: true }),
+                               startsAt: 0, endsAt: 0, signature,
+                               cancel: kind === "cancel", settle: kind === "settle" }),
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       setData(null); load();
@@ -109,8 +115,14 @@ export default function CompetitionPanel({ t, wallet }) {
                 {comp ? "Start another" : "Set one up"}
               </button>
             )}
+            {comp && ended && (
+              <button onClick={() => finish("settle")} disabled={busy} style={linkBtn}>
+                End competition
+              </button>
+            )}
             {comp && !ended && (
-              <button onClick={cancel} disabled={busy} style={{ ...linkBtn, color: C.red }}>Cancel</button>
+              <button onClick={() => finish("cancel")} disabled={busy}
+                style={{ ...linkBtn, color: C.red }}>Cancel</button>
             )}
           </div>
         )}
@@ -124,7 +136,7 @@ export default function CompetitionPanel({ t, wallet }) {
           onCancel={() => setEditing(false)} />
       ) : comp ? (
         <Running comp={comp} standings={standings} wallet={wallet}
-                 pending={pending} live={live} ended={ended} />
+                 pending={pending} live={live} ended={ended} isCreator={isCreator} />
       ) : (
         <p style={{ fontSize: 13, color: C.ash, lineHeight: 1.6, margin: "10px 0 0", maxWidth: "70ch" }}>
           Offer prizes to whoever trades your token most in a window you choose. Pay one
@@ -137,7 +149,7 @@ export default function CompetitionPanel({ t, wallet }) {
   );
 }
 
-function Running({ comp, standings, wallet, pending, live, ended }) {
+function Running({ comp, standings, wallet, pending, live, ended, isCreator }) {
   const cd = useCountdown(pending ? comp.startsAt : comp.endsAt);
   const tiers = comp.tiers || [];
 
@@ -148,6 +160,25 @@ function Running({ comp, standings, wallet, pending, live, ended }) {
   }, [tiers]);
 
   const paidPlaces = tiers.reduce((n, t) => Math.max(n, t.to), 0);
+
+  // Only ranks inside a paying tier: the creator wants a list to pay from, and
+  // everyone below the last paid place is not on it.
+  const downloadWinners = () => {
+    const rows = standings.slice(0, paidPlaces).map((s, i) => {
+      const rank = i + 1;
+      const score = comp.metric === "volume" ? (s.volumeKas / 1e8).toFixed(8) : s.trades;
+      return [rank, s.wallet, (prizeFor(rank) || "").replace(/"/g, '""'), score];
+    });
+    const head = ["rank", "wallet", "prize", comp.metric === "volume" ? "volume_kas" : "trades"];
+    const csv = [head, ...rows]
+      .map((r) => r.map((c) => `"${c}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `kforge-${comp.metric}-winners-${new Date(comp.endsAt * 1000).toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <>
@@ -209,10 +240,13 @@ function Running({ comp, standings, wallet, pending, live, ended }) {
                 background: mine ? "rgba(0,207,155,.05)" : "transparent" }}>
                 <span style={{ minWidth: 22, fontSize: 12.5, fontFamily: MONO,
                   color: prize ? C.amber : C.ashDim }}>{rank}</span>
-                <span style={{ flex: 1, fontSize: 12.5, fontFamily: MONO, color: C.bone }}>
+                <a href={EXPLORER_ADDR + s.wallet} target="_blank" rel="noreferrer"
+                  title={s.wallet}
+                  style={{ flex: 1, minWidth: 150, fontSize: 12.5, fontFamily: MONO,
+                    color: C.bone, textDecoration: "none", wordBreak: "break-all" }}>
                   {s.wallet.slice(0, 14)}…{s.wallet.slice(-5)}
                   {mine && <span style={{ color: C.jade }}> (you)</span>}
-                </span>
+                </a>
                 {prize && (
                   <span style={{ fontSize: 11.5, fontFamily: MONO, color: C.amber,
                     minWidth: 92, textAlign: "right" }}>{prize}</span>
@@ -225,6 +259,14 @@ function Running({ comp, standings, wallet, pending, live, ended }) {
             );
           })}
         </div>
+      )}
+
+      {isCreator && standings.length > 0 && (
+        <button onClick={downloadWinners} style={{
+          background: "none", border: `1px solid ${C.line}`, borderRadius: 9,
+          padding: "8px 15px", color: C.bone, fontSize: 12.5, cursor: "pointer",
+          marginTop: 12, fontFamily: "inherit",
+        }}>Download winners (CSV)</button>
       )}
 
       <p style={{ fontSize: 11.5, color: C.ashDim, marginTop: 12, lineHeight: 1.55 }}>
