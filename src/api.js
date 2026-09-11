@@ -115,7 +115,9 @@ export async function swapDeposit(body) {
 }
 export async function swapExecute(body) {
   const r = await fetch(`${BASE}/swap/execute`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    method: "POST", headers: { "Content-Type": "application/json" },
+    // the pool trade paths: these are what a referral link actually leads to
+    body: JSON.stringify({ ...body, ref: refFor(body.tokenId) }) });
   if (!r.ok) throw new Error(`swap/execute ${r.status}`);
   return r.json();
 }
@@ -128,7 +130,9 @@ export async function swapSellDeposit(body) {
 }
 export async function swapSellExecute(body) {
   const r = await fetch(`${BASE}/swap/sell/execute`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    method: "POST", headers: { "Content-Type": "application/json" },
+    // the pool trade paths: these are what a referral link actually leads to
+    body: JSON.stringify({ ...body, ref: refFor(body.tokenId) }) });
   if (!r.ok) throw new Error(`swap/sell/execute ${r.status}`);
   return r.json();
 }
