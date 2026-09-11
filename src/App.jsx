@@ -335,7 +335,7 @@ export default function App() {
               kforge.xyz
             </a>
             <a href="https://kforge.xyz/docs.html" style={{ fontSize: 13, color: C.ash, textDecoration: "none" }}>
-              API
+              Docs
             </a>
             <a href="https://x.com/KForge_xyz" target="_blank" rel="noreferrer"
                style={{ fontSize: 13, color: C.ash, textDecoration: "none" }}>
