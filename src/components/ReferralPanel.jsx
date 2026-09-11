@@ -12,6 +12,7 @@ const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
  */
 const refMessage = (token, ratePct, wallets) =>
   `kforge:referrers:${token}:${ratePct}:${wallets.join(",")}`;
+const paidMessage = (token, referrer) => `kforge:referrer-paid:${token}:${referrer}`;
 
 /**
  * A creator's referral programme for their token.
@@ -27,6 +28,8 @@ export default function ReferralPanel({ t, wallet }) {
   const [data, setData] = useState(null);
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState("");
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
 
   const isCreator = wallet && t.creatorWallet && wallet === t.creatorWallet;
 
@@ -41,6 +44,30 @@ export default function ReferralPanel({ t, wallet }) {
 
   const rows = data?.referrers || [];
   const rate = data?.ratePct || 0;
+
+  // Marking paid moves a line under what is currently owed. Lifetime earnings stay
+  // visible: a creator needs to see a promoter has brought 500 KAS over time even when
+  // nothing is outstanding right now.
+  const markPaid = async (referrer) => {
+    setBusy(referrer); setErr("");
+    try {
+      const signature = await window.kasware.signMessage(paidMessage(t.rungCovId, referrer));
+      const r = await fetch(`${API}/referrers/paid`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tokenId: t.rungCovId, wallet, referrer, signature }),
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      load();
+    } catch (e) { setErr(String(e.message || e)); }
+    finally { setBusy(""); }
+  };
+
+  const copyText = (text, key) => {
+    navigator.clipboard?.writeText(text).then(
+      () => { setCopied(key); setTimeout(() => setCopied(""), 2000); },
+      () => {}
+    );
+  };
 
   const copy = (w) => {
     navigator.clipboard?.writeText(refLink(t.rungCovId, w)).then(
@@ -88,22 +115,36 @@ export default function ReferralPanel({ t, wallet }) {
               <div key={r.wallet} style={{ display: "flex", alignItems: "center", gap: 10,
                 padding: "10px 13px", flexWrap: "wrap",
                 borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
-                <span style={{ flex: 1, minWidth: 140 }}>
+                <span style={{ flex: 1, minWidth: 200 }}>
                   {r.label && (
                     <span style={{ display: "block", fontSize: 13, color: C.bone,
                       fontWeight: 600 }}>{r.label}</span>
                   )}
-                  <span style={{ fontSize: 11.5, fontFamily: MONO, color: C.ashDim }}>
-                    {r.wallet.slice(0, 14)}…{r.wallet.slice(-5)}
+                  {/* the full address: the creator has to paste this into a wallet */}
+                  <span style={{ display: "block", fontSize: 11, fontFamily: MONO,
+                    color: C.ashDim, wordBreak: "break-all", lineHeight: 1.5 }}>
+                    {r.wallet}
+                  </span>
+                  <span style={{ display: "flex", gap: 12, marginTop: 4 }}>
+                    <button onClick={() => copyText(r.wallet, `a${r.wallet}`)} style={{ ...linkBtn,
+                      color: copied === `a${r.wallet}` ? C.jade : C.ash, fontSize: 11.5 }}>
+                      {copied === `a${r.wallet}` ? "Copied" : "Copy address"}
+                    </button>
+                    <button onClick={() => copy(r.wallet)} style={{ ...linkBtn,
+                      color: copied === r.wallet ? C.jade : C.ash, fontSize: 11.5 }}>
+                      {copied === r.wallet ? "Copied" : "Copy link"}
+                    </button>
                   </span>
                 </span>
                 <Cell label="Brought" value={`${fmtKas(r.volumeKas, 0)} KAS`} />
-                <Cell label="Trades" value={String(r.trades)} />
-                <Cell label="Owed" value={`${fmtKas(r.owedKas, 2)} KAS`} accent />
-                {isCreator && (
-                  <button onClick={() => copy(r.wallet)} style={{ ...linkBtn,
-                    color: copied === r.wallet ? C.jade : C.ash }}>
-                    {copied === r.wallet ? "Copied" : "Copy link"}
+                <Cell label="Earned" value={`${fmtKas(r.earnedKas, 2)} KAS`} />
+                <Cell label="Owed now" value={`${fmtKas(r.owedKas, 2)} KAS`} accent />
+                {r.owedKas > 0 && (
+                  <button onClick={() => markPaid(r.wallet)} disabled={busy === r.wallet}
+                    style={{ background: "none", border: `1px solid ${C.line}`,
+                      borderRadius: 8, padding: "6px 12px", color: C.bone, fontSize: 12,
+                      cursor: "pointer", fontFamily: "inherit" }}>
+                    {busy === r.wallet ? "…" : "Mark paid"}
                   </button>
                 )}
               </div>
