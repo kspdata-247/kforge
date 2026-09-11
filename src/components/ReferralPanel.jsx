@@ -93,6 +93,10 @@ export default function ReferralPanel({ t, wallet }) {
         )}
       </div>
 
+      {/* mark-paid failures would otherwise be silent, and a creator would think a
+          payment was recorded when it was not */}
+      {err && <div style={{ color: C.red, fontSize: 12.5, marginBottom: 10 }}>{err}</div>}
+
       {editing ? (
         <SetupForm t={t} wallet={wallet} current={rows} currentRate={rate}
           onDone={() => { setEditing(false); load(); }}
