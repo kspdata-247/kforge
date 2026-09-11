@@ -59,7 +59,18 @@ export function refFor(tokenId) {
   return e.ref || "";
 }
 
+/**
+ * Where shareable links should point.
+ *
+ * Not window.location.origin: a link copied from a Vercel preview would carry that
+ * preview's hostname, and previews die with their branch — leaving a promoter holding a
+ * link that silently stops working. Production sets this; previews fall back to their
+ * own origin so the flow can still be tested.
+ */
+export const PUBLIC_ORIGIN =
+  import.meta.env.VITE_PUBLIC_ORIGIN || window.location.origin;
+
 /** A promoter's shareable link for a token. */
 export function refLink(tokenId, wallet) {
-  return `${window.location.origin}/#/token/${tokenId}?ref=${encodeURIComponent(wallet)}`;
+  return `${PUBLIC_ORIGIN}/#/token/${tokenId}?ref=${encodeURIComponent(wallet)}`;
 }

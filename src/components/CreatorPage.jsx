@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { C, MONO, fmtKas, fmtUsd, fmtTokens, toTokens, shortHash } from "../ui";
 import { PhasePill, TokenAvatar } from "./Bits";
 import { useProfiles } from "../profiles";
+import { PUBLIC_ORIGIN } from "../referral";
 
 const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
 
@@ -43,7 +44,7 @@ export default function CreatorPage({ wallet, kasUsd = 0, onOpenToken, onBack })
   useEffect(() => { load(); }, [load]);
 
   const share = () => {
-    const url = `${window.location.origin}/#/creator/${encodeURIComponent(wallet)}`;
+    const url = `${PUBLIC_ORIGIN}/#/creator/${encodeURIComponent(wallet)}`;
     navigator.clipboard?.writeText(url).then(
       () => { setCopied(true); setTimeout(() => setCopied(false), 2000); },
       () => {}
