@@ -5,6 +5,7 @@ import {
 import { API_BASE } from "../api";
 import { TokenAvatar, Spinner, PhasePill } from "./Bits";
 import ProfileEditor from "./ProfileEditor";
+import PromotingSection from "./PromotingSection";
 
 /* ============================================================================
    KCC20 balances live in covenant UTXOs whose amount is baked into the P2SH
@@ -87,6 +88,9 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
                sub={fmtUsd(creatorFees, kasUsd)} color={C.amber} />
         )}
       </div>
+      <PromotingSection wallet={wallet} kasUsd={kasUsd}
+        onOpenToken={(id) => onOpenToken?.({ rungCovId: id })} />
+
       {created.length > 0 && (
         <>
           <div style={{ display: "flex", alignItems: "baseline",
