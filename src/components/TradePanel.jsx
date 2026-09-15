@@ -109,11 +109,13 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         finish(`Sold ${fmtTokens(sellTokens)} ${t.ticker} for ${fmtKas(quote.youReceive)} KAS`, res.txid);
       } else if (graduated) {
         const addKas = Math.round(numeric * SOMPI);
-        const { depositAddr, costSompi } = await swapDeposit({ tokenId: t.rungCovId, addKas, buyer: wallet });
+        const { depositAddr, costSompi, reclaimDeadline } = await swapDeposit({ tokenId: t.rungCovId, addKas, buyer: wallet });
         setStatus({ kind: "pending", message: "Approve the transfer in Kasware…" });
         await window.kasware.sendKaspa(depositAddr, Number(costSompi));
         setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…" });
-        const res = await pollExecute(swapExecute, { tokenId: t.rungCovId, addKas, buyer: wallet },
+        // the quote's deadline is baked into the deposit address; a fresh one would
+        // derive a different address and the deposit could not be spent
+        const res = await pollExecute(swapExecute, { tokenId: t.rungCovId, addKas, buyer: wallet, reclaimDeadline },
           (s) => setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
         finish(`Swapped for ${fmtTokens(quote.youReceive)} ${t.ticker}`, res.txid);
         // Pool holdings fragment exactly like curve ones: each swap-buy creates its own
@@ -126,11 +128,11 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         }, 12000);
       } else if (side === "buy") {
         const qty = quote.qty;
-        const { depositAddr, costSompi } = await buyDeposit({ tokenId: t.rungCovId, qty, buyer: wallet });
+        const { depositAddr, costSompi, reclaimDeadline } = await buyDeposit({ tokenId: t.rungCovId, qty, buyer: wallet });
         setStatus({ kind: "pending", message: "Approve the transfer in Kasware…", detail: `${fmtKas(costSompi)} KAS` });
         const depositTxid = await window.kasware.sendKaspa(depositAddr, Number(costSompi));
         setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…" });
-        const res = await pollExecute(buyExecute, { tokenId: t.rungCovId, qty, buyer: wallet, depositTxid },
+        const res = await pollExecute(buyExecute, { tokenId: t.rungCovId, qty, buyer: wallet, depositTxid, reclaimDeadline },
           (s) => setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
         finish(`Bought ${fmtTokens(quote.youReceive)} ${t.ticker}`, res.txid);
         // A buy cannot merge in-place (compute mass), so a second purchase leaves the
