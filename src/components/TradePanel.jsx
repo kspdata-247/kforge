@@ -164,7 +164,17 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
       const res = await graduate(t.rungCovId);
       finish("Graduated. The pool is live", res.txid);
     } catch (e) {
-      setStatus({ kind: "error", message: "Graduation failed", detail: errText(e, graduated ? (side === "buy" ? "swap" : "swapsell") : side) });
+      // 412 or 409 means the curve is no longer at Terminal. After a click on a Terminal
+      // token, that means someone graduated it first — often the server itself, which
+      // retries stuck graduations every few minutes. The pool is live either way, so
+      // this is success, not a failure. (It used to pass the trade side as the action,
+      // so a buy tab reported "the price moved" for a graduation race.)
+      const m = String(e?.message || e);
+      if (m.includes("412") || m.includes("409")) {
+        finish("Already graduated. The pool is live");
+        return;
+      }
+      setStatus({ kind: "error", message: "Graduation failed", detail: errText(e, "graduate") });
     }
   }
 
