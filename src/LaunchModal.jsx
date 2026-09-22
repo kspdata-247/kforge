@@ -110,7 +110,19 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
   async function launch() {
     if (!apiBase) { setStatus("API not configured"); return; }
     setBusy(true);
-    setStatus("Forging on-chain… this takes ~30-90s");
+    // The text is redrawn by its own one-second clock, never by the status checks. It
+    // used to show (poll number + 1) x 4 seconds, redrawn only when a check succeeded, so
+    // a slow or failed check froze it on "(8s)" and a working forge looked hung. Stages
+    // follow the server's real sequence, which confirms a step roughly every 3-4s.
+    const started = Date.now();
+    const stages = [[0, "Creating the curve"], [4, "Minting the supply"], [9, "Opening trading"], [14, "Listing your token"], [30, "Still working, the network is slow"]];
+    const draw = () => {
+      const secs = Math.floor((Date.now() - started) / 1000);
+      const label = stages.filter(([t]) => secs >= t).pop()[1];
+      setStatus(`${label}… (${secs}s)`);
+    };
+    draw();
+    const clock = setInterval(draw, 1000);
     try {
       const body = {
         name: name.trim(), ticker: ticker.trim(), desc: desc.trim(),
@@ -123,13 +135,21 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
       if (r.status === 503) throw new Error("Launch service unavailable");
       if (!r.ok) throw new Error(await r.text());
       const { launchId } = await r.json();
-      // poll until done (bootstrap runs server-side)
-      for (let i = 0; i < 40; i++) {
-        await new Promise((res) => setTimeout(res, 4000));
-        const ps = await fetch(`${apiBase}/launch/${launchId}`);
-        if (!ps.ok) continue;
-        const st = await ps.json();
+      // Poll until done. Each check has its own timeout, so one that never answers
+      // cannot stall the loop; the overall limit is time, not a count of attempts.
+      while (Date.now() - started < 180000) {
+        await new Promise((res) => setTimeout(res, 2000));
+        let st;
+        try {
+          const ctl = new AbortController();
+          const timer = setTimeout(() => ctl.abort(), 8000);
+          const ps = await fetch(`${apiBase}/launch/${launchId}`, { signal: ctl.signal });
+          clearTimeout(timer);
+          if (!ps.ok) continue;
+          st = await ps.json();
+        } catch { continue; }
         if (st.status === "done") {
+          clearInterval(clock);
           setStatus("Launched!");
           if (onLaunched && st.token_id) onLaunched(st.token_id);
           setBusy(false);
@@ -137,10 +157,10 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
           return;
         }
         if (st.status === "error") throw new Error(st.error || "launch failed");
-        setStatus(`Forging on-chain… (${(i+1)*4}s)`);
       }
       throw new Error("Launch timed out (still processing server-side)");
     } catch (e) {
+      clearInterval(clock);
       setStatus(`Error: ${e.message || e}`);
       setBusy(false);
     }
