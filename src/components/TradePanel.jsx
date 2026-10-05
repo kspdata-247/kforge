@@ -149,8 +149,21 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         setStatus({ kind: "pending", message: "Approve the proof deposit in Kasware…", detail: `${fmtKas(costSompi)} KAS` });
         await window.kasware.sendKaspa(depositAddr, Number(costSompi));
         setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…" });
-        const res = await pollExecute(sellExecute, { tokenId: t.rungCovId, qty, buyer: wallet },
-          (s) => setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
+        // If holdings are split across multiple UTXOs the execute returns 409.
+        // The deposit is already on-chain so we can consolidate and retry without
+        // asking the user to do anything else.
+        let res;
+        try {
+          res = await pollExecute(sellExecute, { tokenId: t.rungCovId, qty, buyer: wallet },
+            (s) => setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
+        } catch (e) {
+          if (!String(e?.message || e).includes("409")) throw e;
+          setStatus({ kind: "pending", message: "Merging holdings before sell…" });
+          await consolidate({ tokenId: t.rungCovId, wallet }).catch(() => {});
+          await new Promise(r => setTimeout(r, 8000));
+          res = await pollExecute(sellExecute, { tokenId: t.rungCovId, qty, buyer: wallet },
+            (s) => setStatus({ kind: "pending", message: "Sell in progress…", detail: `${s}s elapsed` }));
+        }
         finish(`Sold ${fmtTokens(quote.youSell)} ${t.ticker} for ${fmtKas(quote.youReceive)} KAS`, res.txid);
       }
     } catch (e) {
