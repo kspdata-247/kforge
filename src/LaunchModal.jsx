@@ -81,7 +81,8 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
 
   // a picked-but-unuploaded image must not be silently dropped: block until it resolves.
   const imgBlocked = !!avatar && !avatar.cid;
-  const valid = name.trim().length >= 2 && ticker.trim().length >= 1 && /^kaspa(test)?:/.test(creatorWallet.trim()) && !imgBlocked;
+  const imgReady = !!avatar?.cid;
+  const valid = name.trim().length >= 2 && ticker.trim().length >= 1 && /^kaspa(test)?:/.test(creatorWallet.trim()) && !imgBlocked && imgReady;
 
   async function onPickFile(e) {
     const file = e.target.files?.[0];
@@ -200,7 +201,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
             <div style={{ fontSize: 13.5, fontWeight: 600, color: C.bone }}>Token image</div>
             <div style={{ fontSize: 12, color: C.ash, marginTop: 2, lineHeight: 1.5 }}>
               {avatar?.cid ? "Uploaded ✓" : avatar?.error ? "Upload failed. Retry, or remove the image"
-                : "Optional."}
+                : "Required."}
             </div>
             <button onClick={() => fileRef.current?.click()} style={{
               marginTop: 8, background: "none", border: `1px solid ${C.line}`, color: C.bone,
