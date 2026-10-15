@@ -56,7 +56,20 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
   const [side, setSide] = useState("buy");
   const [amount, setAmount] = useState("");       // tokens (buy/sell) or KAS (swap)
   const [slippage, setSlippage] = useState(1);
-  const [status, setStatus] = useState({ kind: "idle" });
+  const [status, setStatus] = useState(() => {
+    try {
+      const saved = localStorage.getItem('kforge_pending_deposit');
+      if (saved) {
+        const { depositAddr, reclaimDeadline, tokenId } = JSON.parse(saved);
+        if (tokenId === t.rungCovId && depositAddr && reclaimDeadline) {
+          return { kind: 'error', message: 'Transaction failed',
+            detail: 'The node rejected the transaction. Nothing was spent beyond your deposit.',
+            depositAddr, reclaimDeadline };
+        }
+      }
+    } catch(e) {}
+    return { kind: 'idle' };
+  });
   const [holdings, setHoldings] = useState(null);      // total, real tokens
   const [poolHoldings, setPoolHoldings] = useState(null);  // pool-tagged only
 
@@ -64,21 +77,6 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
   // A swap-sell spends the POOL-tagged UTXO only. Showing the combined balance had
   // the panel offering amounts the wallet could not sell.
   const spendable = graduated ? poolHoldings : holdings;
-
-  // Restore pending deposit from localStorage if the user closed and reopened
-  React.useEffect(() => {
-    try {
-      const saved = localStorage.getItem('kforge_pending_deposit');
-      if (saved) {
-        const { depositAddr, reclaimDeadline, tokenId } = JSON.parse(saved);
-        if (tokenId === t.rungCovId && depositAddr && reclaimDeadline) {
-          setStatus({ kind: 'error', message: 'Transaction failed',
-            detail: 'The node rejected the transaction. Nothing was spent beyond your deposit.',
-            depositAddr, reclaimDeadline });
-        }
-      }
-    } catch(e) {}
-  }, [t.rungCovId]);
 
   const refreshHoldings = useCallback(() => {
     if (!wallet || !t?.rungCovId) { setHoldings(null); setPoolHoldings(null); return; }
