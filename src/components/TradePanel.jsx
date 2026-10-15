@@ -65,6 +65,21 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
   // the panel offering amounts the wallet could not sell.
   const spendable = graduated ? poolHoldings : holdings;
 
+  // Restore pending deposit from localStorage if the user closed and reopened
+  React.useEffect(() => {
+    try {
+      const saved = localStorage.getItem('kforge_pending_deposit');
+      if (saved) {
+        const { depositAddr, reclaimDeadline, tokenId } = JSON.parse(saved);
+        if (tokenId === t.rungCovId && depositAddr && reclaimDeadline) {
+          setStatus({ kind: 'error', message: 'Transaction failed',
+            detail: 'The node rejected the transaction. Nothing was spent beyond your deposit.',
+            depositAddr, reclaimDeadline });
+        }
+      }
+    } catch(e) {}
+  }, [t.rungCovId]);
+
   const refreshHoldings = useCallback(() => {
     if (!wallet || !t?.rungCovId) { setHoldings(null); setPoolHoldings(null); return; }
     getHoldings(t.rungCovId, wallet)
@@ -124,6 +139,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         const { depositAddr, costSompi, reclaimDeadline } = await swapDeposit({ tokenId: t.rungCovId, addKas, buyer: wallet });
         setStatus({ kind: "pending", message: "Approve the transfer in Kasware…" });
         await window.kasware.sendKaspa(depositAddr, Number(costSompi));
+        localStorage.setItem('kforge_pending_deposit', JSON.stringify({ depositAddr, reclaimDeadline, tokenId: t.rungCovId }));
         setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", depositAddr, reclaimDeadline });
         // the quote's deadline is baked into the deposit address; a fresh one would
         // derive a different address and the deposit could not be spent
@@ -231,6 +247,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
   }
 
   function finish(message, txid) {
+    localStorage.removeItem('kforge_pending_deposit');
     setStatus({ kind: "done", message, txid });
     setAmount("");
     // 3s is before the new token UTXO has settled, so the panel showed the pre-trade
