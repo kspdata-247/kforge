@@ -6,7 +6,7 @@ import {
 import { Row, StatusBanner } from "./Bits";
 import {
   buyDeposit, buyExecute, sellDeposit, sellExecute,
-  swapDeposit, swapExecute, swapSellDeposit, swapSellExecute, graduate, getHoldings, consolidate,
+  swapDeposit, swapExecute, swapSellDeposit, swapSellExecute, graduate, getHoldings, consolidate, reclaim,
 } from "../api";
 
 /* Poll an execute endpoint. 402 means "deposit not visible yet" and is the only
@@ -112,7 +112,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         const { depositAddr, costSompi, reclaimDeadline } = await swapDeposit({ tokenId: t.rungCovId, addKas, buyer: wallet });
         setStatus({ kind: "pending", message: "Approve the transfer in Kasware…" });
         await window.kasware.sendKaspa(depositAddr, Number(costSompi));
-        setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…" });
+        setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", depositAddr, reclaimDeadline });
         // the quote's deadline is baked into the deposit address; a fresh one would
         // derive a different address and the deposit could not be spent
         const res = await pollExecute(swapExecute, { tokenId: t.rungCovId, addKas, buyer: wallet, reclaimDeadline },
@@ -131,7 +131,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         const { depositAddr, costSompi, reclaimDeadline } = await buyDeposit({ tokenId: t.rungCovId, qty, buyer: wallet });
         setStatus({ kind: "pending", message: "Approve the transfer in Kasware…", detail: `${fmtKas(costSompi)} KAS` });
         const depositTxid = await window.kasware.sendKaspa(depositAddr, Number(costSompi));
-        setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…" });
+        setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", depositAddr, reclaimDeadline });
         const res = await pollExecute(buyExecute, { tokenId: t.rungCovId, qty, buyer: wallet, depositTxid, reclaimDeadline },
           (s) => setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
         finish(`Bought ${fmtTokens(quote.youReceive)} ${t.ticker}`, res.txid);
@@ -178,7 +178,9 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         finish(`Sold ${fmtTokens(quote.youSell)} ${t.ticker} for ${fmtKas(quote.youReceive)} KAS`, res.txid);
       }
     } catch (e) {
-      setStatus({ kind: "error", message: "Transaction failed", detail: errText(e, graduated ? (side === "buy" ? "swap" : "swapsell") : side) });
+      setStatus(prev => ({ kind: "error", message: "Transaction failed",
+        detail: errText(e, graduated ? (side === "buy" ? "swap" : "swapsell") : side),
+        depositAddr: prev.depositAddr, reclaimDeadline: prev.reclaimDeadline }));
     }
   }
 
@@ -199,6 +201,20 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         return;
       }
       setStatus({ kind: "error", message: "Graduation failed", detail: errText(e, "graduate") });
+    }
+  }
+
+  async function doReclaim() {
+    if (!status.depositAddr) return;
+    setStatus(prev => ({ ...prev, kind: "pending", message: "Reclaiming deposit…" }));
+    try {
+      const r1 = await reclaim({ depositAddr: status.depositAddr });
+      if (!r1.sigHashHex) throw new Error("No sighash returned");
+      const sig = await window.kasware.signMessage(r1.sigHashHex);
+      const r2 = await reclaim({ depositAddr: status.depositAddr, signatureHex: sig });
+      setStatus({ kind: "done", message: `Deposit reclaimed — ${fmtKas(r1.returnsSompi)} KAS returned`, txid: r2.txid });
+    } catch(e) {
+      setStatus(prev => ({ ...prev, kind: "error", message: "Reclaim failed", detail: String(e?.message || e) }));
     }
   }
 
@@ -409,6 +425,30 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
       )}
 
       <StatusBanner state={status} onDismiss={() => setStatus({ kind: "idle" })} />
+      {status.kind === "error" && status.depositAddr && (() => {
+        const now = Date.now();
+        const ready = !status.reclaimDeadline || now >= status.reclaimDeadline;
+        const minsLeft = status.reclaimDeadline ? Math.ceil((status.reclaimDeadline - now) / 60000) : null;
+        return (
+          <div style={{ marginTop: 12, padding: "12px 14px", background: "rgba(255,174,79,.07)",
+            border: "1px solid rgba(255,174,79,.2)", borderRadius: 10, fontSize: 13 }}>
+            {ready ? (
+              <>
+                <div style={{ color: C.ash, marginBottom: 8 }}>Your deposit is recoverable. Click to reclaim your KAS.</div>
+                <button onClick={doReclaim} disabled={busy}
+                  style={{ ...btn(C.amberLight, C.amberDeep, busy), padding: "10px 0" }}>
+                  Reclaim deposit
+                </button>
+              </>
+            ) : (
+              <div style={{ color: C.ash }}>
+                Your KAS is safe in the deposit covenant.
+                {minsLeft !== null && minsLeft > 0 && ` It can be reclaimed in ~${minsLeft} minute${minsLeft !== 1 ? "s" : ""}.`}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       <p style={{ fontSize: 11.5, color: C.ashDim, lineHeight: 1.55, marginTop: 14, marginBottom: 0 }}>
         You sign one plain transfer; the covenant enforces price, fee and supply on-chain.

@@ -58,6 +58,14 @@ export async function sellExecute(body) {
   return r.json();
 }
 
+export async function reclaim(body) {
+  const r = await fetch(`${BASE}/reclaim`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`reclaim ${r.status}`);
+  return r.json();
+}
+
 export async function sellDeposit(body) {
   const r = await fetch(`${BASE}/sell/deposit`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
