@@ -149,20 +149,31 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         setStatus({ kind: "pending", message: "Approve the proof deposit in Kasware…", detail: `${fmtKas(costSompi)} KAS` });
         await window.kasware.sendKaspa(depositAddr, Number(costSompi));
         setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…" });
-        // If holdings are split across multiple UTXOs the execute returns 409.
-        // The deposit is already on-chain so we can consolidate and retry without
-        // asking the user to do anything else.
-        let res;
+        // Phase 1: get sighash for the sellauth input
+        let sighashRes;
         try {
-          res = await pollExecute(sellExecute, { tokenId: t.rungCovId, qty, buyer: wallet },
+          sighashRes = await pollExecute(sellExecute, { tokenId: t.rungCovId, qty, buyer: wallet },
             (s) => setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
         } catch (e) {
           if (!String(e?.message || e).includes("409")) throw e;
           setStatus({ kind: "pending", message: "Merging holdings before sell…" });
           await consolidate({ tokenId: t.rungCovId, wallet }).catch(() => {});
           await new Promise(r => setTimeout(r, 8000));
-          res = await pollExecute(sellExecute, { tokenId: t.rungCovId, qty, buyer: wallet },
+          sighashRes = await pollExecute(sellExecute, { tokenId: t.rungCovId, qty, buyer: wallet },
             (s) => setStatus({ kind: "pending", message: "Sell in progress…", detail: `${s}s elapsed` }));
+        }
+        // The API returns "sighash:<hex>" when it needs the buyer to sign the sellauth input
+        let res;
+        if (sighashRes.txid && sighashRes.txid.startsWith("sighash:")) {
+          const sighash = sighashRes.txid.slice(8);
+          setStatus({ kind: "pending", message: "Approve the sell signature in Kasware…" });
+          // Sign the sighash with Kasware — SIG_HASH_ALL|ANYONECANPAY (0x81)
+          const sigHex = await window.kasware.signMessage(sighash);
+          const sigWithHashtype = sigHex + "81";
+          setStatus({ kind: "pending", message: "Submitting sell…" });
+          res = await sellExecute({ tokenId: t.rungCovId, qty, buyer: wallet, sellAuthSigHex: sigWithHashtype });
+        } else {
+          res = sighashRes;
         }
         finish(`Sold ${fmtTokens(quote.youSell)} ${t.ticker} for ${fmtKas(quote.youReceive)} KAS`, res.txid);
       }
