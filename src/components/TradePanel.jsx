@@ -103,9 +103,21 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         const { depositAddr, costSompi } = await swapSellDeposit({ tokenId: t.rungCovId, sellTokens, buyer: wallet });
         setStatus({ kind: "pending", message: "Approve the ownership proof in Kasware…", detail: `${fmtKas(costSompi)} KAS` });
         await window.kasware.sendKaspa(depositAddr, Number(costSompi));
-        setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…" });
-        const res = await pollExecute(swapSellExecute, { tokenId: t.rungCovId, sellTokens, buyer: wallet },
-          (s) => setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
+        setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…", depositAddr });
+        // Phase 1: get sighash for sellauth input
+        let sighashRes = await pollExecute(swapSellExecute, { tokenId: t.rungCovId, sellTokens, buyer: wallet },
+          (s) => setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…", detail: `${s}s elapsed`, depositAddr }));
+        let res;
+        if (sighashRes.txid && sighashRes.txid.startsWith("sighash:")) {
+          const sighash = sighashRes.txid.slice(8);
+          setStatus({ kind: "pending", message: "Approve the sell signature in Kasware…", depositAddr });
+          const sigHex = await window.kasware.signMessage(sighash);
+          const sigWithHashtype = sigHex + "81";
+          setStatus({ kind: "pending", message: "Submitting swap sell…", depositAddr });
+          res = await swapSellExecute({ tokenId: t.rungCovId, sellTokens, buyer: wallet, sellAuthSigHex: sigWithHashtype });
+        } else {
+          res = sighashRes;
+        }
         finish(`Sold ${fmtTokens(sellTokens)} ${t.ticker} for ${fmtKas(quote.youReceive)} KAS`, res.txid);
       } else if (graduated) {
         const addKas = Math.round(numeric * SOMPI);
