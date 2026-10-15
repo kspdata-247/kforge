@@ -239,7 +239,14 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
       localStorage.removeItem('kforge_pending_deposit');
       setStatus({ kind: "done", message: `Deposit reclaimed — ${fmtKas(r.returnedSompi)} KAS returned`, txid: r.txid });
     } catch(e) {
-      setStatus(prev => ({ ...prev, kind: "error", message: "Reclaim failed", detail: String(e?.message || e) }));
+      const msg = String(e?.message || e);
+      if (msg.includes("412")) {
+        // too early — restore the error state with depositAddr so the panel stays
+        setStatus(prev => ({ ...prev, kind: "error", message: "Transaction failed",
+          detail: "The node rejected the transaction. Nothing was spent beyond your deposit." }));
+      } else {
+        setStatus(prev => ({ ...prev, kind: "error", message: "Reclaim failed", detail: msg }));
+      }
     }
   }
 
