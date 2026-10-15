@@ -234,11 +234,10 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     if (!status.depositAddr) return;
     setStatus(prev => ({ ...prev, kind: "pending", message: "Reclaiming deposit…" }));
     try {
-      const r1 = await reclaim({ depositAddr: status.depositAddr });
-      if (!r1.sigHashHex) throw new Error("No sighash returned");
-      const sig = await window.kasware.signMessage(r1.sigHashHex);
-      const r2 = await reclaim({ depositAddr: status.depositAddr, signatureHex: sig });
-      setStatus({ kind: "done", message: `Deposit reclaimed — ${fmtKas(r1.returnsSompi)} KAS returned`, txid: r2.txid });
+      const r = await reclaim({ depositAddr: status.depositAddr });
+      if (!r.txid) throw new Error("No txid returned");
+      localStorage.removeItem('kforge_pending_deposit');
+      setStatus({ kind: "done", message: `Deposit reclaimed — ${fmtKas(r.returnedSompi)} KAS returned`, txid: r.txid });
     } catch(e) {
       setStatus(prev => ({ ...prev, kind: "error", message: "Reclaim failed", detail: String(e?.message || e) }));
     }
