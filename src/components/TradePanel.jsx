@@ -113,10 +113,11 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     try {
       if (graduated && side === "sell") {
         const sellTokens = Math.floor(numeric);
-        const { depositAddr, costSompi } = await swapSellDeposit({ tokenId: t.rungCovId, sellTokens, buyer: wallet });
+        const { depositAddr, costSompi, reclaimDeadline } = await swapSellDeposit({ tokenId: t.rungCovId, sellTokens, buyer: wallet });
         setStatus({ kind: "pending", message: "Approve the ownership proof in Kasware…", detail: `${fmtKas(costSompi)} KAS` });
         await window.kasware.sendKaspa(depositAddr, Number(costSompi));
-        setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…", depositAddr });
+        localStorage.setItem('kforge_pending_deposit', JSON.stringify({ depositAddr, reclaimDeadline, tokenId: t.rungCovId, kind: 'swapsell' }));
+        setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…", depositAddr, reclaimDeadline, depositKind: 'swapsell' });
         // Phase 1: get sighash for sellauth input
         let sighashRes = await pollExecute(swapSellExecute, { tokenId: t.rungCovId, sellTokens, buyer: wallet },
           (s) => setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…", detail: `${s}s elapsed`, depositAddr }));
@@ -206,7 +207,8 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     } catch (e) {
       setStatus(prev => ({ kind: "error", message: "Transaction failed",
         detail: errText(e, graduated ? (side === "buy" ? "swap" : "swapsell") : side),
-        depositAddr: prev.depositAddr, reclaimDeadline: prev.reclaimDeadline }));
+        depositAddr: prev.depositAddr, reclaimDeadline: prev.reclaimDeadline,
+        depositKind: prev.depositKind }));
     }
   }
 
@@ -234,14 +236,24 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     if (!status.depositAddr) return;
     setStatus(prev => ({ ...prev, kind: "pending", message: "Reclaiming deposit…" }));
     try {
-      const r = await reclaim({ depositAddr: status.depositAddr });
-      if (!r.txid) throw new Error("No txid returned");
-      localStorage.removeItem('kforge_pending_deposit');
-      setStatus({ kind: "done", message: `Deposit reclaimed — ${fmtKas(r.returnedSompi)} KAS returned`, txid: r.txid });
+      const isSwapSell = status.depositKind === 'swapsell';
+      if (isSwapSell) {
+        const r1 = await reclaim({ depositAddr: status.depositAddr });
+        if (!r1.sigHashHex) throw new Error("No sighash returned");
+        const sig = await window.kasware.signMessage(r1.sigHashHex);
+        const r2 = await reclaim({ depositAddr: status.depositAddr, signatureHex: sig });
+        if (!r2.txid) throw new Error("No txid returned");
+        localStorage.removeItem('kforge_pending_deposit');
+        setStatus({ kind: "done", message: `Deposit reclaimed — ${fmtKas(r2.returnedSompi)} KAS returned`, txid: r2.txid });
+      } else {
+        const r = await reclaim({ depositAddr: status.depositAddr });
+        if (!r.txid) throw new Error("No txid returned");
+        localStorage.removeItem('kforge_pending_deposit');
+        setStatus({ kind: "done", message: `Deposit reclaimed — ${fmtKas(r.returnedSompi)} KAS returned`, txid: r.txid });
+      }
     } catch(e) {
       const msg = String(e?.message || e);
       if (msg.includes("412")) {
-        // too early — restore the error state with depositAddr so the panel stays
         setStatus(prev => ({ ...prev, kind: "error", message: "Transaction failed",
           detail: "The node rejected the transaction. Nothing was spent beyond your deposit." }));
       } else {
