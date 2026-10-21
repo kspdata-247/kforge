@@ -8,7 +8,7 @@ import TradePanel from "./TradePanel";
 import CompetitionPanel from "./CompetitionPanel";
 import ReferralPanel from "./ReferralPanel";
 import { StatsPanel, HoldersPanel, TransactionsPanel } from "./SidePanels";
-import { getTrades } from "../api";
+import { getTrades, flStatus, flDeposit } from "../api";
 import Chart from "../Chart.jsx";
 
 export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, onRefresh, onOpenCreator }) {
@@ -20,6 +20,25 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
   const [nonce, setNonce] = useState(0);
   const graduated = t.phase === "Graduated";
   const p = progress(t);
+
+  // Fair launch state
+  const hasFairLaunch = !!t.fairLaunchWindowStart;
+  const now = Date.now();
+  const flPending = hasFairLaunch && now < t.fairLaunchWindowStart;
+  const flOpen = hasFairLaunch && now >= t.fairLaunchWindowStart && now < t.fairLaunchWindowEnd;
+  const flClosed = hasFairLaunch && now >= t.fairLaunchWindowEnd && !t.fairLaunchDistributed;
+  const flActive = flPending || flOpen || flClosed;
+  const [flData, setFlData] = useState(null);
+  const [flDepositing, setFlDepositing] = useState(false);
+  const [flDepositStatus, setFlDepositStatus] = useState("");
+
+  useEffect(() => {
+    if (!hasFairLaunch) return;
+    const load = () => flStatus(t.rungCovId).then(setFlData).catch(() => {});
+    load();
+    const iv = setInterval(load, 15000);
+    return () => clearInterval(iv);
+  }, [t.rungCovId, hasFairLaunch]);
 
   useEffect(() => {
     let dead = false;

@@ -58,6 +58,20 @@ export async function sellExecute(body) {
   return r.json();
 }
 
+export async function flDeposit(body) {
+  const r = await fetch(`${BASE}/fairlaunch/deposit`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`fairlaunch/deposit ${r.status}`);
+  return r.json();
+}
+
+export async function flStatus(tokenId) {
+  const r = await fetch(`${BASE}/fairlaunch/status/${tokenId}`);
+  if (!r.ok) throw new Error(`fairlaunch/status ${r.status}`);
+  return r.json();
+}
+
 export async function reclaim(body) {
   const r = await fetch(`${BASE}/reclaim`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),

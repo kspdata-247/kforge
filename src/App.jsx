@@ -42,6 +42,11 @@ function fromApi(v) {
     volume24h: v.volume24h || 0,
     trades24h: v.trades24h || 0,
     holders: v.holders || 0,
+    fairLaunchWindowStart: v.fairLaunchWindowStart || 0,
+    fairLaunchWindowEnd: v.fairLaunchWindowEnd || 0,
+    fairLaunchLots: v.fairLaunchLots || 0,
+    fairLaunchWalletCap: v.fairLaunchWalletCap || 0,
+    fairLaunchDistributed: v.fairLaunchDistributed || false,
   };
 }
 
