@@ -247,8 +247,9 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
           background: valid ? `linear-gradient(180deg,${C.amberLight},${C.amberDeep})` : C.ashDim,
           boxShadow: valid ? `0 0 24px ${C.amberDim}` : "none",
         }}>
-          {busy ? (status || "Forging…") : avatar?.uploading ? "Uploading image…" : avatar?.error ? "Fix the image to continue" : "Launch on curve"}</button>
-        {errorMsg && <div style={{color:"#ff6b6b",marginTop:8,fontSize:13}}>{errorMsg}</div>
+          {busy ? (status || "Forging…") : avatar?.uploading ? "Uploading image…" : avatar?.error ? "Fix the image to continue" : "Launch on curve"}
+        </button>
+        {errorMsg && <div style={{color:"#ff6b6b",marginTop:8,fontSize:13}}>{errorMsg}</div>}
         </button>
       </div>
     </div>
