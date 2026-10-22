@@ -315,7 +315,7 @@ export default function App() {
       {launching && (
         <LaunchModal
           onClose={() => setLaunching(false)}
-          apiBase={import.meta.env.VITE_API_BASE || ""}
+          apiBase={import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz"}
           wallet={wallet}
           onConnect={connect}
           onLaunched={(tokenId) => {
