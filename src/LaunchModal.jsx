@@ -67,6 +67,7 @@ function Row({ k, v, dim }) {
 
 export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLaunched }) {
   const [status, setStatus] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
   const [name, setName] = useState("");
   const [ticker, setTicker] = useState("");
   const [desc, setDesc] = useState("");
@@ -111,6 +112,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
   async function launch() {
     if (!apiBase) { setStatus("API not configured"); return; }
     setBusy(true);
+    setErrorMsg("");
     // The text is redrawn by its own one-second clock, never by the status checks. It
     // used to show (poll number + 1) x 4 seconds, redrawn only when a check succeeded, so
     // a slow or failed check froze it on "(8s)" and a working forge looked hung. Stages
@@ -162,7 +164,8 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
       throw new Error("Launch timed out (still processing server-side)");
     } catch (e) {
       clearInterval(clock);
-      setStatus(`Error: ${e.message || e}`);
+      setErrorMsg(e.message || String(e));
+      setStatus("");
       setBusy(false);
     }
   }
@@ -244,7 +247,8 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
           background: valid ? `linear-gradient(180deg,${C.amberLight},${C.amberDeep})` : C.ashDim,
           boxShadow: valid ? `0 0 24px ${C.amberDim}` : "none",
         }}>
-          {busy ? (status || "Forging…") : avatar?.uploading ? "Uploading image…" : avatar?.error ? "Fix the image to continue" : "Launch on curve"}
+          {busy ? (status || "Forging…") : avatar?.uploading ? "Uploading image…" : avatar?.error ? "Fix the image to continue" : "Launch on curve"}</button>
+        {errorMsg && <div style={{color:"#ff6b6b",marginTop:8,fontSize:13}}>{errorMsg}</div>
         </button>
       </div>
     </div>
