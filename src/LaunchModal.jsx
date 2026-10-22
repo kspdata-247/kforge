@@ -250,7 +250,6 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
           {busy ? (status || "Forging…") : avatar?.uploading ? "Uploading image…" : avatar?.error ? "Fix the image to continue" : "Launch on curve"}
         </button>
         {errorMsg && <div style={{color:"#ff6b6b",marginTop:8,fontSize:13}}>{errorMsg}</div>}
-        </button>
       </div>
     </div>
   );
