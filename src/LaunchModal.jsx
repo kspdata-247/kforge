@@ -164,7 +164,8 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
       throw new Error("Launch timed out (still processing server-side)");
     } catch (e) {
       clearInterval(clock);
-      setErrorMsg(e.message || String(e));
+      console.error('[launch error]', e);
+      setErrorMsg(e.message || JSON.stringify(e) || 'Unknown error');
       setStatus("");
       setBusy(false);
     }
