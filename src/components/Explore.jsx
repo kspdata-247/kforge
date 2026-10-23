@@ -22,7 +22,7 @@ const SORTS = [
 ];
 
 export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }) {
-  const [mode, setMode] = useState("table"); // table is the DEFAULT
+  const [mode, setMode] = useState("grid"); // grid is the default
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("mcap");
   const [q, setQ] = useState("");
@@ -225,7 +225,7 @@ function Dual({ kas, usd }) {
 function TokenGrid({ rows, onOpen }) {
   return (
     <div className="kf-grid" style={{
-      display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(240px,1fr))", gap: 14,
+      display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(320px,1fr))", gap: 14,
     }}>
       {rows.map((t) => {
         const p = progress(t);
