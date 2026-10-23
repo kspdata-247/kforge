@@ -19,7 +19,7 @@ function providerName(p) {
 
 export function availableWallets() {
   const w = [];
-  if (window.kasware) w.push({ id: "kasware", name: "KasWare", icon: "https://www.kasware.xyz/favicon.ico", url: "https://www.kasware.xyz/" });
+  if (window.kasware) w.push({ id: "kasware", name: "KasWare", icon: "https://raw.githubusercontent.com/kasware-wallet/extension/main/public/images/logo.png", url: "https://www.kasware.xyz/" });
   if (window.kaspire?.isKaspire) w.push({ id: "kaspire", name: "Kaspire", icon: "https://kaspire.kaslab.space/kaspire-logo.png", url: "https://kaspire.kaslab.space/" });
   return w;
 }

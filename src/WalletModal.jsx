@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { availableWallets } from "./wallet.js";
 
 const WALLETS = [
-  { id: "kasware", name: "KasWare", icon: "https://www.kasware.xyz/favicon.ico", url: "https://www.kasware.xyz/" },
+  { id: "kasware", name: "KasWare", icon: "https://raw.githubusercontent.com/kasware-wallet/extension/main/public/images/logo.png", url: "https://www.kasware.xyz/" },
   { id: "kaspire", name: "Kaspire", icon: "https://kaspire.kaslab.space/kaspire-logo.png", url: "https://kaspire.kaslab.space/" },
 ];
 
