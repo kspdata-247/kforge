@@ -233,12 +233,26 @@ export default function App() {
               background: "none", border: `1px solid ${C.line}`, color: C.bone,
               padding: "9px 16px", borderRadius: 9, cursor: "pointer", fontSize: 14, fontWeight: 600,
             }}>Forge token</button>
-            <button onClick={connect} style={{
-              padding: "9px 18px", borderRadius: 9, border: "none", cursor: "pointer",
-              fontSize: 14, fontWeight: 700, color: C.base,
-              background: `linear-gradient(180deg,${C.jadeLight},${C.jadeDeep})`,
-              fontFamily: wallet ? MONO : "inherit",
-            }}>{wallet ? wallet.slice(0, 10) + "…" + wallet.slice(-4) : "Connect"}</button>
+            {wallet ? (
+              <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                <button style={{
+                  padding: "9px 18px", borderRadius: 9, border: "none", cursor: "default",
+                  fontSize: 13, fontWeight: 700, color: C.base,
+                  background: `linear-gradient(180deg,${C.jadeLight},${C.jadeDeep})`,
+                  fontFamily: MONO,
+                }}>{wallet.slice(0, 10) + "…" + wallet.slice(-4)}</button>
+                <button onClick={() => { disconnectWallet(); setWallet(""); }} style={{
+                  padding: "9px 10px", borderRadius: 9, border: `1px solid ${C.line}`,
+                  cursor: "pointer", fontSize: 12, color: C.bone, background: "none",
+                }} title="Disconnect wallet">✕</button>
+              </div>
+            ) : (
+              <button onClick={connect} style={{
+                padding: "9px 18px", borderRadius: 9, border: "none", cursor: "pointer",
+                fontSize: 14, fontWeight: 700, color: C.base,
+                background: `linear-gradient(180deg,${C.jadeLight},${C.jadeDeep})`,
+              }}>Connect</button>
+            )}
           </div>
         </div>
       </nav>

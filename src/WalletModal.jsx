@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { availableWallets } from "./wallet.js";
 
 const WALLETS = [
-  { id: "kasware", name: "KasWare", icon: "https://raw.githubusercontent.com/kasware-wallet/extension/main/public/images/logo.png", url: "https://www.kasware.xyz/" },
+  { id: "kasware", name: "KasWare", icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23009a6b'/%3E%3Ctext x='18' y='25' font-family='Arial' font-weight='bold' font-size='16' fill='white' text-anchor='middle'%3EKW%3C/text%3E%3C/svg%3E", url: "https://www.kasware.xyz/" },
   { id: "kaspire", name: "Kaspire", icon: "https://kaspire.kaslab.space/kaspire-logo.png", url: "https://kaspire.kaslab.space/" },
 ];
 
@@ -50,7 +50,7 @@ export default function WalletModal({ onClose, onSelect, error }) {
               <img src={w.icon} alt={w.name}
                 style={{ width: 36, height: 36, borderRadius: 8, objectFit: "contain",
                   background: "#0d1f17", padding: 2 }}
-                onError={e => { e.target.style.display = "none"; }} />
+/>
               <div style={{ flex: 1, textAlign: "left" }}>
                 <div style={{ fontWeight: 700, fontSize: 15 }}>{w.name}</div>
                 <div style={{ fontSize: 12, color: installed ? "#4caf7a" : "#6b8f74", marginTop: 2 }}>
