@@ -234,17 +234,22 @@ export default function App() {
               padding: "9px 16px", borderRadius: 9, cursor: "pointer", fontSize: 14, fontWeight: 600,
             }}>Forge token</button>
             {wallet ? (
-              <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <div style={{ position: "relative", display: "inline-block" }}
+                onMouseEnter={e => e.currentTarget.querySelector(".disc-btn").style.opacity = "1"}
+                onMouseLeave={e => e.currentTarget.querySelector(".disc-btn").style.opacity = "0"}>
                 <button style={{
-                  padding: "9px 18px", borderRadius: 9, border: "none", cursor: "default",
+                  padding: "9px 18px", borderRadius: 9, border: "none", cursor: "pointer",
                   fontSize: 13, fontWeight: 700, color: C.base,
                   background: `linear-gradient(180deg,${C.jadeLight},${C.jadeDeep})`,
                   fontFamily: MONO,
                 }}>{wallet.slice(0, 10) + "…" + wallet.slice(-4)}</button>
-                <button onClick={() => { disconnectWallet(); setWallet(""); }} style={{
-                  padding: "9px 10px", borderRadius: 9, border: `1px solid ${C.line}`,
-                  cursor: "pointer", fontSize: 12, color: C.bone, background: "none",
-                }} title="Disconnect wallet">✕</button>
+                <button className="disc-btn" onClick={() => { disconnectWallet(); setWallet(""); }} style={{
+                  position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
+                  borderRadius: 9, border: "none", cursor: "pointer",
+                  background: "rgba(20,10,10,.92)", color: "#ff6b6b",
+                  fontSize: 12, fontWeight: 700, opacity: 0,
+                  transition: "opacity .15s", letterSpacing: ".5px",
+                }}>Disconnect</button>
               </div>
             ) : (
               <button onClick={connect} style={{
