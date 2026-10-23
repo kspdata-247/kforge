@@ -268,11 +268,11 @@ export default function App() {
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <span style={{ width: 7, height: 7, borderRadius: 4, background: C.jade, boxShadow: `0 0 8px ${C.jade}`, flexShrink: 0 }} />
               <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: C.bone }}>
-                Fair launches.{" "}
+                Launch fair.{" "}
                 <span style={{
                   background: `linear-gradient(120deg,${C.jadeLight},${C.amber})`,
                   WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-                }}>No one controls.</span>
+                }}>Trade permissionless.</span>
               </h1>
               <span style={{ fontSize: 11, color: C.ashDim, display: "none" }}>Kaspa covenants · no admin key · ownerless pools</span>
             </div>
