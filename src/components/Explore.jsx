@@ -1,3 +1,47 @@
+  const TrendingGrid = () => (
+    <div style={{ marginBottom: 32 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+        <span style={{ fontSize: 18 }}>🔥</span>
+        <span style={{ fontSize: 16, fontWeight: 800, color: C.bone, letterSpacing: "-0.02em" }}>Trending</span>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))", gap: 14 }}>
+        {trending.map((t) => {
+          const p = progress(t);
+          return (
+            <button key={t.id} onClick={() => onOpen(t)} style={{
+              background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14,
+              padding: 16, cursor: "pointer", textAlign: "left", display: "block", width: "100%",
+            }}
+              onMouseEnter={(e) => (e.currentTarget.style.borderColor = C.jadeDim)}
+              onMouseLeave={(e) => (e.currentTarget.style.borderColor = C.line)}>
+              <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 14 }}>
+                <TokenAvatar t={t} size={52} />
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: C.bone, marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</div>
+                  <div style={{ fontSize: 12, color: C.ash, fontFamily: MONO }}>${t.ticker}</div>
+                </div>
+                <PhasePill phase={t.phase} sold={t.sold} curveSupply={t.curveSupply} />
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                <span style={{ fontSize: 11.5, color: C.ash }}>Market cap</span>
+                <span style={{ fontSize: 13, fontFamily: MONO, color: C.bone, fontWeight: 600 }}>{fmtKas(marketCap(t), 0)} KAS</span>
+              </div>
+              <ProgressBar value={p} />
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 7 }}>
+                <span style={{ fontSize: 11.5, color: C.ashDim }}>{fmtTokens(toTokens(t.sold))} / {fmtTokens(toTokens(t.curveSupply))}</span>
+                <span style={{ fontSize: 11.5, color: p >= 1 ? C.amber : C.ash }}>{Math.round(p * 100)}%</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.line}` }}>
+                <span style={{ fontSize: 11.5, color: C.ash }}>Vol 24h</span>
+                <span style={{ fontSize: 12, fontFamily: MONO, color: t.volume24h ? C.bone : C.ashDim, fontWeight: 600 }}>{t.volume24h ? fmtKas(t.volume24h, 0) + " KAS" : "—"}</span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
 import React, { useState, useMemo } from "react";
 import {
   C, MONO, fmtTokens, fmtKas, fmtPricePerToken, spotPricePerToken, marketCap,
@@ -22,10 +66,22 @@ const SORTS = [
 ];
 
 export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }) {
-  const [mode, setMode] = useState("grid"); // grid is the default
+  const [mode, setMode] = useState("table"); // table is default for main list
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("mcap");
   const [q, setQ] = useState("");
+
+  // Trending = top 3 by volume24h, fallback to market cap
+  const trending = useMemo(() => {
+    return [...tokens]
+      .filter(t => !t.hidden)
+      .sort((a, b) => {
+        const vDiff = (b.volume24h || 0) - (a.volume24h || 0);
+        if (vDiff !== 0) return vDiff;
+        return marketCap(b) - marketCap(a);
+      })
+      .slice(0, 3);
+  }, [tokens]);
 
   const shown = useMemo(() => {
     let rows = tokens.filter((t) => {
@@ -55,6 +111,11 @@ export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }
 
   return (
     <div>
+      {tokens.length > 0 && <TrendingGrid />}
+      {/* All tokens */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+        <span style={{ fontSize: 16, fontWeight: 800, color: C.bone, letterSpacing: "-0.02em" }}>All tokens</span>
+      </div>
       {/* controls */}
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
