@@ -264,34 +264,26 @@ export default function App() {
 
       {view === "home" && (
         <div style={{ maxWidth: 1180, margin: "0 auto", padding: "0 24px 80px" }}>
-          <div style={{ padding: "16px 0 36px", maxWidth: 700 }}>
-            <div style={{
-              display: "inline-flex", alignItems: "center", gap: 8, background: C.panel,
-              border: `1px solid ${C.line}`, borderRadius: 100, padding: "6px 14px", marginBottom: 20,
-            }}>
-              <span style={{ width: 7, height: 7, borderRadius: 4, background: C.jade, boxShadow: `0 0 8px ${C.jade}` }} />
-              <span style={{ fontSize: 12.5, color: C.ash }}>Live on Kaspa testnet-10 · fully on-chain</span>
+          <div style={{ padding: "20px 0 28px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ width: 7, height: 7, borderRadius: 4, background: C.jade, boxShadow: `0 0 8px ${C.jade}`, flexShrink: 0 }} />
+              <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: C.bone }}>
+                Fair launches.{" "}
+                <span style={{
+                  background: `linear-gradient(120deg,${C.jadeLight},${C.amber})`,
+                  WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+                }}>No one controls.</span>
+              </h1>
+              <span style={{ fontSize: 11, color: C.ashDim, display: "none" }}>Kaspa covenants · no admin key · ownerless pools</span>
             </div>
-            <h1 style={{ fontSize: 46, fontWeight: 800, lineHeight: 1.06, margin: "0 0 16px", letterSpacing: "-0.03em", color: C.bone }}>
-              Fair launches that{" "}
-              <span style={{
-                background: `linear-gradient(120deg,${C.jadeLight},${C.amber})`,
-                WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-              }}>no one controls.</span>
-            </h1>
-            <p style={{ fontSize: 16.5, color: C.ash, lineHeight: 1.6, margin: "0 0 26px" }}>
-              A launchpad and DEX built entirely from Kaspa covenants. Tokens climb a bonding curve
-              and graduate into an ownerless pool. No admin key, no sequencer, no custody.
-            </p>
             <button onClick={() => setLaunching(true)} style={{
-              padding: "13px 24px", borderRadius: 11, border: "none", cursor: "pointer",
-              fontSize: 15, fontWeight: 700, color: C.base,
+              padding: "10px 22px", borderRadius: 10, border: "none", cursor: "pointer",
+              fontSize: 14, fontWeight: 700, color: C.base, whiteSpace: "nowrap",
               background: `linear-gradient(180deg,${C.amberLight},${C.amberDeep})`,
-              boxShadow: `0 0 28px ${C.amberDim}`,
-            }}>Forge a token</button>
+              boxShadow: `0 0 20px ${C.amberDim}`,
+            }}>⚒ Forge a token</button>
           </div>
 
-          <h2 style={{ fontSize: 20, fontWeight: 800, color: C.bone, margin: "0 0 16px" }}>Explore</h2>
           <Explore tokens={tokens} loading={loading} onOpen={open} onForge={() => setLaunching(true)} kasUsd={kasUsd} />
         </div>
       )}
