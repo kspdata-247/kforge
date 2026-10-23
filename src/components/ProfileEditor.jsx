@@ -1,3 +1,4 @@
+import { sendKaspa, signMessage } from "../wallet.js";
 import React, { useEffect, useState, useRef } from "react";
 import { C, MONO } from "../ui";
 
@@ -56,7 +57,7 @@ export default function ProfileEditor({ wallet }) {
     if (!/^[A-Za-z0-9_]+$/.test(h)) { setErr("Letters, numbers and underscores only."); return; }
     setBusy(true);
     try {
-      const signature = await window.kasware.signMessage(profileMessage(wallet, h));
+      const signature = await signMessage(profileMessage(wallet, h));
       const r = await fetch(`${API}/profile`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ wallet, handle: h, avatar, signature }),

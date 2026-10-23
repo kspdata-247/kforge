@@ -9,6 +9,8 @@ import { captureRef } from "./referral";
 import Leaderboard from "./components/Leaderboard";
 import TokenPage from "./components/TokenPage";
 import LaunchModal from "./LaunchModal.jsx";
+import WalletModal from "./WalletModal.jsx";
+import { reconnect, connectWallet, switchToTestnet, getNetwork, disconnectWallet, onAccountsChanged } from "./wallet.js";
 
 /* map the API's TokenView (snake_case) onto the UI shape.
    NOTE: sold / curveSupply stay in covenant STEPS here — every component
@@ -75,6 +77,7 @@ export default function App() {
   const [creatorWallet, setCreatorWallet] = useState(initial.wallet || null);
   const [wallet, setWallet] = useState(null);
   const [walletErr, setWalletErr] = useState("");
+  const [showWalletModal, setShowWalletModal] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [tokens, setTokens] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -111,32 +114,35 @@ export default function App() {
     return () => { clearInterval(iv); document.removeEventListener("visibilitychange", onVisible); };
   }, [load]);
 
-  // reconnect silently if Kasware is already authorised
+  // reconnect silently using saved wallet provider
   useEffect(() => {
-    if (!window.kasware) return;
-    window.kasware.getAccounts?.()
-      .then((a) => { if (a && a[0]) setWallet(a[0]); })
-      .catch(() => {});
+    reconnect().then(a => { if (a) setWallet(a); }).catch(() => {});
   }, []);
 
-  const connect = async () => {
+  // listen for account changes
+  useEffect(() => {
+    const off = onAccountsChanged((accs) => {
+      if (accs && accs[0]) setWallet(accs[0]);
+      else { setWallet(""); disconnectWallet(); }
+    });
+    return off;
+  }, []);
+
+  const connect = () => {
     setWalletErr("");
-    if (!window.kasware) {
-      setWalletErr("Kasware wallet not found. Install the Kasware extension to continue.");
-      window.open("https://www.kasware.xyz/", "_blank");
-      return;
-    }
+    setShowWalletModal(true);
+  };
+
+  const handleWalletSelect = async (providerId) => {
+    setWalletErr("");
     try {
-      const accounts = await window.kasware.requestAccounts();
-      if (accounts && accounts[0]) {
-        try {
-          const net = await window.kasware.getNetwork();
-          if (net && !String(net).includes("testnet")) await window.kasware.switchNetwork("kaspa_testnet_10");
-        } catch {}
-        setWallet(accounts[0]);
-      } else setWalletErr("No account returned by Kasware.");
+      const addr = await connectWallet(providerId);
+      const net = await getNetwork(providerId);
+      if (net && !String(net).includes("testnet")) await switchToTestnet(providerId);
+      setWallet(addr);
+      setShowWalletModal(false);
     } catch (e) {
-      setWalletErr(`Wallet connection failed: ${e.message || e}`);
+      setWalletErr(`Connection failed: ${e.message || e}`);
     }
   };
 
@@ -312,6 +318,7 @@ export default function App() {
         </div>
       )}
 
+      {showWalletModal && <WalletModal onClose={() => setShowWalletModal(false)} onSelect={handleWalletSelect} error={walletErr} />}
       {launching && (
         <LaunchModal
           onClose={() => setLaunching(false)}

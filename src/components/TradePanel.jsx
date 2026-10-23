@@ -1,3 +1,4 @@
+import { sendKaspa, signMessage } from "../wallet.js";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   C, MONO, SOMPI, TOKENS_PER_STEP, fmtTokens, fmtKas, fmtFull,
@@ -115,7 +116,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         const sellTokens = Math.floor(numeric);
         const { depositAddr, costSompi, reclaimDeadline } = await swapSellDeposit({ tokenId: t.rungCovId, sellTokens, buyer: wallet });
         setStatus({ kind: "pending", message: "Approve the ownership proof in Kasware…", detail: `${fmtKas(costSompi)} KAS` });
-        await window.kasware.sendKaspa(depositAddr, Number(costSompi));
+        await sendKaspa(depositAddr, Number(costSompi));
         localStorage.setItem('kforge_pending_deposit', JSON.stringify({ depositAddr, reclaimDeadline, tokenId: t.rungCovId, kind: 'swapsell' }));
         setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…", depositAddr, reclaimDeadline, depositKind: 'swapsell' });
         // Phase 1: get sighash for sellauth input
@@ -125,7 +126,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         if (sighashRes.txid && sighashRes.txid.startsWith("sighash:")) {
           const sighash = sighashRes.txid.slice(8);
           setStatus({ kind: "pending", message: "Approve the sell signature in Kasware…", depositAddr });
-          const sigHex = await window.kasware.signMessage(sighash);
+          const sigHex = await signMessage(sighash);
           const sigWithHashtype = sigHex + "81";
           setStatus({ kind: "pending", message: "Submitting swap sell…", depositAddr });
           res = await swapSellExecute({ tokenId: t.rungCovId, sellTokens, buyer: wallet, sellAuthSigHex: sigWithHashtype });
@@ -137,7 +138,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         const addKas = Math.round(numeric * SOMPI);
         const { depositAddr, costSompi, reclaimDeadline } = await swapDeposit({ tokenId: t.rungCovId, addKas, buyer: wallet });
         setStatus({ kind: "pending", message: "Approve the transfer in Kasware…" });
-        await window.kasware.sendKaspa(depositAddr, Number(costSompi));
+        await sendKaspa(depositAddr, Number(costSompi));
         localStorage.setItem('kforge_pending_deposit', JSON.stringify({ depositAddr, reclaimDeadline, tokenId: t.rungCovId }));
         setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", depositAddr, reclaimDeadline });
         // the quote's deadline is baked into the deposit address; a fresh one would
@@ -157,7 +158,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         const qty = quote.qty;
         const { depositAddr, costSompi, reclaimDeadline } = await buyDeposit({ tokenId: t.rungCovId, qty, buyer: wallet });
         setStatus({ kind: "pending", message: "Approve the transfer in Kasware…", detail: `${fmtKas(costSompi)} KAS` });
-        const depositTxid = await window.kasware.sendKaspa(depositAddr, Number(costSompi));
+        const depositTxid = await sendKaspa(depositAddr, Number(costSompi));
         setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", depositAddr, reclaimDeadline });
         const res = await pollExecute(buyExecute, { tokenId: t.rungCovId, qty, buyer: wallet, depositTxid, reclaimDeadline },
           (s) => setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
@@ -174,7 +175,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         const qty = quote.qty;
         const { depositAddr, costSompi } = await sellDeposit({ tokenId: t.rungCovId, qty, buyer: wallet });
         setStatus({ kind: "pending", message: "Approve the proof deposit in Kasware…", detail: `${fmtKas(costSompi)} KAS` });
-        await window.kasware.sendKaspa(depositAddr, Number(costSompi));
+        await sendKaspa(depositAddr, Number(costSompi));
         setStatus({ kind: "pending", message: "Proof sent. Waiting for confirmation…" });
         // Phase 1: get sighash for the sellauth input
         let sighashRes;
@@ -195,7 +196,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
           const sighash = sighashRes.txid.slice(8);
           setStatus({ kind: "pending", message: "Approve the sell signature in Kasware…" });
           // Sign the sighash with Kasware — SIG_HASH_ALL|ANYONECANPAY (0x81)
-          const sigHex = await window.kasware.signMessage(sighash);
+          const sigHex = await signMessage(sighash);
           const sigWithHashtype = sigHex + "81";
           setStatus({ kind: "pending", message: "Submitting sell…" });
           res = await sellExecute({ tokenId: t.rungCovId, qty, buyer: wallet, sellAuthSigHex: sigWithHashtype });
@@ -240,7 +241,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
       if (isSwapSell) {
         const r1 = await reclaim({ depositAddr: status.depositAddr });
         if (!r1.sigHashHex) throw new Error("No sighash returned");
-        const sig = await window.kasware.signMessage(r1.sigHashHex);
+        const sig = await signMessage(r1.sigHashHex);
         const r2 = await reclaim({ depositAddr: status.depositAddr, signatureHex: sig });
         if (!r2.txid) throw new Error("No txid returned");
         localStorage.removeItem('kforge_pending_deposit');

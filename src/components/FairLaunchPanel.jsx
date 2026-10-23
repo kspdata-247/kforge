@@ -1,3 +1,4 @@
+import { sendKaspa, signMessage } from "../wallet.js";
 import React, { useState, useEffect } from "react";
 import { C, fmtKas, fmtTokens } from "../ui";
 import { flDeposit } from "../api";
@@ -39,7 +40,7 @@ export default function FairLaunchPanel({ t, wallet, onConnect, flData, flOpen, 
       setDepositAddr(r.depositAddr);
       const sompi = Math.round(parseFloat(depositKas) * 1e8);
       setStatus("Approve transfer in Kasware…");
-      await window.kasware.sendKaspa(r.depositAddr, sompi);
+      await sendKaspa(r.depositAddr, sompi);
       setStatus(`Deposited ${depositKas} KAS. Your allocation will be calculated when the window closes.`);
     } catch (e) {
       setStatus(`Error: ${e?.message || e}`);

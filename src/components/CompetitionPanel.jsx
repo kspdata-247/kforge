@@ -1,3 +1,4 @@
+import { sendKaspa, signMessage } from "../wallet.js";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { C, MONO, fmtKas, EXPLORER_ADDR } from "../ui";
 import { useProfiles, WalletLabel } from "../profiles";
@@ -85,7 +86,7 @@ export default function CompetitionPanel({ t, wallet }) {
     // confirmation and the one the user can't miss
     setBusy(true); setErr("");
     try {
-      const signature = await window.kasware.signMessage(
+      const signature = await signMessage(
         kind === "settle" ? settleMessage(t.rungCovId) : cancelMessage(t.rungCovId));
       const r = await fetch(`${API}/competition`, {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -324,7 +325,7 @@ function SetupForm({ t, wallet, onDone, onCancel }) {
     const clean = tiers.map((x) => ({ from: Number(x.from), to: Number(x.to), prize: x.prize.trim() }));
     setBusy(true);
     try {
-      const signature = await window.kasware.signMessage(compMessage(t.rungCovId, s, e, metric, clean));
+      const signature = await signMessage(compMessage(t.rungCovId, s, e, metric, clean));
       const r = await fetch(`${API}/competition`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tokenId: t.rungCovId, wallet, tiers: clean, metric,

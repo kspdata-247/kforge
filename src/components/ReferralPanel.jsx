@@ -1,3 +1,4 @@
+import { sendKaspa, signMessage } from "../wallet.js";
 import React, { useEffect, useState, useCallback } from "react";
 import { C, MONO, fmtKas } from "../ui";
 import { refLink } from "../referral";
@@ -51,7 +52,7 @@ export default function ReferralPanel({ t, wallet }) {
   const markPaid = async (referrer) => {
     setBusy(referrer); setErr("");
     try {
-      const signature = await window.kasware.signMessage(paidMessage(t.rungCovId, referrer));
+      const signature = await signMessage(paidMessage(t.rungCovId, referrer));
       const r = await fetch(`${API}/referrers/paid`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tokenId: t.rungCovId, wallet, referrer, signature }),
@@ -200,7 +201,7 @@ function SetupForm({ t, wallet, current, currentRate, onDone, onCancel }) {
     setBusy(true);
     try {
       const msg = refMessage(t.rungCovId, r0, clean.map((x) => x.wallet));
-      const signature = await window.kasware.signMessage(msg);
+      const signature = await signMessage(msg);
       const r = await fetch(`${API}/referrers`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tokenId: t.rungCovId, wallet, referrers: clean,
