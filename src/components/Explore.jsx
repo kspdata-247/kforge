@@ -262,6 +262,12 @@ function TokenGrid({ rows, onOpen }) {
                 {Math.round(p * 100)}%
               </span>
             </div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.line}` }}>
+              <span style={{ fontSize: 11.5, color: C.ash }}>Vol 24h</span>
+              <span style={{ fontSize: 12, fontFamily: MONO, color: t.volume24h ? C.bone : C.ashDim, fontWeight: 600 }}>
+                {t.volume24h ? fmtKas(t.volume24h, 0) + " KAS" : "—"}
+              </span>
+            </div>
           </button>
         );
       })}
