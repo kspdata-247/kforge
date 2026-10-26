@@ -39,7 +39,7 @@ function errText(e, action) {
   if (m.includes("402")) return "The deposit has not appeared on-chain yet. It may still settle, so check your wallet.";
   if (m.includes("409")) {
     if (action === "buy") return "The price moved while you were confirming. Please try again.";
-    if (action === "sell") return "Your balance is split across several holdings. Trade once more to merge them, then sell.";
+    if (action === "sell") return "Your balance is split across holdings. Your next buy merges them automatically; then you can sell the full amount.";
     return "Already graduated.";
   }
   if (m.includes("412")) return "The curve is not fully sold yet.";
@@ -160,17 +160,28 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         setStatus({ kind: "pending", message: "Approve the transfer in Kasware…", detail: `${fmtKas(costSompi)} KAS` });
         const depositTxid = await sendKaspa(depositAddr, Number(costSompi));
         setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", depositAddr, reclaimDeadline });
-        const res = await pollExecute(buyExecute, { tokenId: t.rungCovId, qty, buyer: wallet, depositTxid, reclaimDeadline },
+        // Phase 1. A first buy executes immediately and returns a txid. A repeat buy merges
+        // into the existing holding, so the API returns "sighash:<hex>" for the SellAuth
+        // input that authorises spending it. The deadline and depositTxid must stay the
+        // same across both phases: the deposit address bakes the deadline in.
+        const first = await pollExecute(buyExecute, { tokenId: t.rungCovId, qty, buyer: wallet, depositTxid, reclaimDeadline },
           (s) => setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
+        let res;
+        if (first.txid && first.txid.startsWith("sighash:")) {
+          const sighash = first.txid.slice(8);
+          setStatus({ kind: "pending", message: "Approve the merge signature in Kasware…", detail: "Combines this buy with your existing balance", depositAddr, reclaimDeadline });
+          // SIG_HASH_ALL|ANYONECANPAY (0x81), same as the sell path
+          const sigHex = await signMessage(sighash);
+          const sigWithHashtype = sigHex + "81";
+          setStatus({ kind: "pending", message: "Submitting buy…", depositAddr, reclaimDeadline });
+          res = await buyExecute({ tokenId: t.rungCovId, qty, buyer: wallet, depositTxid, reclaimDeadline, sellAuthSigHex: sigWithHashtype });
+        } else {
+          res = first;
+        }
+        // No background consolidate: the buy itself merged the balance into one holding,
+        // and consolidating afterwards would spend the SellAuth proof this buy just left,
+        // which the next merge and the next sell both need.
         finish(`Bought ${fmtTokens(quote.youReceive)} ${t.ticker}`, res.txid);
-        // A buy cannot merge in-place (compute mass), so a second purchase leaves the
-        // wallet with two UTXOs and a sell can only spend one. Merge them now, in the
-        // background, so selling is always a single transaction for the full balance.
-        setTimeout(() => {
-          consolidate({ tokenId: t.rungCovId, wallet })
-            .then((r) => console.log("consolidated:", r.txid))
-            .catch(() => {});   // 409 = nothing to merge, which is the normal case
-        }, 12000);
       } else {
         const qty = quote.qty;
         const { depositAddr, costSompi } = await sellDeposit({ tokenId: t.rungCovId, qty, buyer: wallet });
