@@ -1,4 +1,4 @@
-import { sendKaspa, signMessage } from "../wallet.js";
+import { sendKaspa, signMessage, signInputSafeJson } from "../wallet.js";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   C, MONO, SOMPI, TOKENS_PER_STEP, fmtTokens, fmtKas, fmtFull,
@@ -167,14 +167,16 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
         const first = await pollExecute(buyExecute, { tokenId: t.rungCovId, qty, buyer: wallet, depositTxid, reclaimDeadline },
           (s) => setStatus({ kind: "pending", message: "Deposit sent. Waiting for confirmation…", detail: `${s}s elapsed` }));
         let res;
-        if (first.txid && first.txid.startsWith("sighash:")) {
-          const sighash = first.txid.slice(8);
-          setStatus({ kind: "pending", message: "Approve the merge signature in Kasware…", detail: "Combines this buy with your existing balance", depositAddr, reclaimDeadline });
-          // SIG_HASH_ALL|ANYONECANPAY (0x81), same as the sell path
-          const sigHex = await signMessage(sighash);
-          const sigWithHashtype = sigHex + "81";
+        if (first.txid && first.txid.startsWith("pskt:")) {
+          // "pskt:<inputIndex>:<Safe JSON>" — the wallet signs that input of the real transaction
+          const rest = first.txid.slice(5);
+          const colon = rest.indexOf(":");
+          const signIndex = parseInt(rest.slice(0, colon), 10);
+          const txJson = rest.slice(colon + 1);
+          setStatus({ kind: "pending", message: "Approve the merge signature in your wallet…", detail: "Combines this buy with your existing balance", depositAddr, reclaimDeadline });
+          const sigHex = await signInputSafeJson(txJson, signIndex);
           setStatus({ kind: "pending", message: "Submitting buy…", depositAddr, reclaimDeadline });
-          res = await buyExecute({ tokenId: t.rungCovId, qty, buyer: wallet, depositTxid, reclaimDeadline, sellAuthSigHex: sigWithHashtype });
+          res = await buyExecute({ tokenId: t.rungCovId, qty, buyer: wallet, depositTxid, reclaimDeadline, sellAuthSigHex: sigHex });
         } else {
           res = first;
         }

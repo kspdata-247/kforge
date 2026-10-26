@@ -101,6 +101,30 @@ export async function signMessage(msg) {
   return p.signMessage(msg);
 }
 
+// Sign ONE input of a rusty-kaspa Safe-JSON transaction with the wallet key, SIGHASH_ALL,
+// and return the raw 65-byte signature (64-byte Schnorr + hashtype byte) as hex.
+// The wallet computes the sighash from the real transaction, so the signature is over
+// exactly what the node verifies. signMessage cannot do this: it hashes the text with a
+// message prefix first, which yields a valid signature over a DIFFERENT hash.
+// KasWare only for now: Kaspire's covenant signing is limited to the KCC-20 reference
+// transfer and cannot sign a KForge ownership-proof input.
+export async function signInputSafeJson(txJsonString, index) {
+  const pid = localStorage.getItem(WALLET_KEY);
+  const p = getProvider(pid);
+  if (!p) throw new Error("No wallet connected");
+  if (pid === "kaspire") {
+    throw new Error("This step needs KasWare: Kaspire cannot yet sign KForge ownership proofs. Buying works in Kaspire; merging and selling need KasWare for now.");
+  }
+  const signed = await p.signPskt({ txJsonString, options: { signInputs: [{ index, sighashType: 1 }] } });
+  const obj = typeof signed === "string" ? JSON.parse(signed) : signed;
+  const ss = obj?.inputs?.[index]?.signatureScript ?? obj?.transaction?.inputs?.[index]?.signatureScript;
+  // expected: one push of 65 bytes -> "41" + 130 hex chars
+  if (typeof ss !== "string" || !ss.startsWith("41") || ss.length !== 132) {
+    throw new Error("The wallet returned an unexpected signature format, so nothing was submitted.");
+  }
+  return ss.slice(2);
+}
+
 export function disconnectWallet() {
   localStorage.removeItem(WALLET_KEY);
 }
