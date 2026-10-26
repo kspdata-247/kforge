@@ -115,7 +115,11 @@ export async function signInputSafeJson(txJsonString, index) {
   if (pid === "kaspire") {
     throw new Error("This step needs KasWare: Kaspire cannot yet sign KForge ownership proofs. Buying works in Kaspire; merging and selling need KasWare for now.");
   }
+  // DIAG: keep both sides so the console can diff what we sent vs what the wallet signed
+  window.__kf_lastSent = txJsonString;
+  window.__kf_lastIndex = index;
   const signed = await p.signPskt({ txJsonString, options: { signInputs: [{ index, sighashType: 1 }] } });
+  window.__kf_lastSigned = signed;
   const obj = typeof signed === "string" ? JSON.parse(signed) : signed;
   const ss = obj?.inputs?.[index]?.signatureScript ?? obj?.transaction?.inputs?.[index]?.signatureScript;
   // expected: one push of 65 bytes -> "41" + 130 hex chars
