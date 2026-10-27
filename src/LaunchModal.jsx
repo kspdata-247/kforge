@@ -245,8 +245,8 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
 
         <div style={{ background: C.panel2, borderRadius: 10, padding: 14, margin: "10px 0 20px", display: "grid", gap: 8 }}>
           <Row k="Forge cost" v="free · you pay the network fee" dim />
-          <Row k="Supply" v="1B fixed · 800M curve / 200M pool" dim />
-          <Row k="Graduation" v="at 800M sold, ~100,000 KAS raised" dim />
+          <Row k="Supply" v="1B fixed · 650M curve / 350M pool" dim />
+          <Row k="Graduation" v="at 650M sold, ~100,000 KAS raised" dim />
           <Row k="Trading fee" v="1% on the curve and in the pool" dim />
           <Row k="Fee split" v="40% you · 50% protocol · 10% buyback" dim />
           <Row k="Burned" v="1 in 100 tokens bought on the curve" dim />

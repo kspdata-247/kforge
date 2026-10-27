@@ -36,7 +36,7 @@ function Figs({ items }) {
 const STAGES = [
   ["01", "Forge", "Launch a token in under a minute. KForge charges nothing.", "forge"],
   ["02", "Curve", "The price rises with every million tokens sold.", "curve"],
-  ["03", "Graduation", "At 800M sold, the curve becomes a pool.", "graduation"],
+  ["03", "Graduation", "At 650M sold, the curve becomes a pool.", "graduation"],
   ["04", "Pool", "Open trading, with fees shared with the creator.", "pool"],
 ];
 
@@ -66,7 +66,7 @@ export default function HowPage({ onNav, onLaunch }) {
         <P>Anyone can forge a token. You give it a name, a ticker, an image and optional social links, and name the
           wallet that will receive your creator rewards. Forging is free: KForge charges nothing, and your wallet
           pays the small network fee for the two transactions that create the token.</P>
-        <Figs items={[["Supply", "1,000,000,000", "fixed for every token"], ["On the curve", "800,000,000", "sold to buyers"], ["Held for the pool", "200,000,000", "paired at graduation"]]} />
+        <Figs items={[["Supply", "1,000,000,000", "fixed for every token"], ["On the curve", "650,000,000", "sold to buyers"], ["Held for the pool", "350,000,000", "paired at graduation"]]} />
         <P>There is no pre-mine and no allocation for the creator. If you want your own token, you buy it on the curve
           like everyone else, at the same price. Your reward wallet is <B>fixed when you forge</B> and written into
           the contracts: nobody can redirect your rewards later, including us. Every token is a standard KCC-20 token,
@@ -74,18 +74,18 @@ export default function HowPage({ onNav, onLaunch }) {
       </Section>
 
       <Section id="curve" n="02" title="The bonding curve">
-        <P>The curve sells 800 million tokens in 800 steps of one million. Each step costs a little more than the one
+        <P>The curve sells 650 million tokens in 650 steps of one million. Each step costs a little more than the one
           before, so the price is set by how much has sold, not by an order book or by anyone's decision. You can buy
           on the curve, or sell back to it, at any time before graduation. The smallest trade is one step.</P>
-        <Figs items={[["First step", "62.5 KAS", "per million tokens"], ["Last step", "~187.5 KAS", "per million tokens"], ["Raised by graduation", "~100,000 KAS", "across all 800 steps"]]} />
+        <Figs items={[["First step", "~76.9 KAS", "per million tokens"], ["Last step", "~230.8 KAS", "per million tokens"], ["Raised by graduation", "~100,000 KAS", "across all 650 steps"]]} />
         <P>Every curve trade pays a <B>1% fee</B>, and one step in every hundred bought is <B>burned</B>, permanently
           reducing supply. The KAS paid in stays in the curve's script and becomes the pool's liquidity at graduation;
           nobody can withdraw it.</P>
       </Section>
 
       <Section id="graduation" n="03" title="Graduation">
-        <P>When the last of the 800 million tokens sells, the curve is complete. Graduation moves everything the curve
-          raised, together with the 200 million tokens held back, into a new pool. The script checks that the pool
+        <P>When the last of the 650 million tokens sells, the curve is complete. Graduation moves everything the curve
+          raised, together with the 350 million tokens held back, into a new pool. The script checks that the pool
           receives exactly those reserves, that it holds the token and no look-alike, and that it owns its tokens, so
           graduation cannot be short-changed or redirected.</P>
         <P>Anyone can trigger graduation once a curve is full, and KForge does it automatically within seconds if

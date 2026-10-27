@@ -202,7 +202,7 @@ export default function DocsPage() {
           Both bake only template hashes; the token and pool templates are supplied as arguments and checked against
           them.</P>
         <div style={{ marginTop: 18, border: `1px solid ${C.line}`, borderRadius: 12, overflow: "hidden" }}>
-          {[["Supply", "1,000,000,000 tokens in 1,000 steps"], ["On the curve", "800 steps"], ["To the pool at graduation", "200 steps"],
+          {[["Supply", "1,000,000,000 tokens in 1,000 steps"], ["On the curve", "650 steps"], ["To the pool at graduation", "350 steps"],
             ["Fee", "1% of every curve trade and pool swap"], ["Fee split", "50% protocol · 40% creator · 10% buyback"],
             ["Burn on curve buys", "1 step per 100 bought"], ["Claim threshold", "10 KAS owed"], ["Buyback threshold", "100 KAS in the vault"],
             ["Pool floor", "1,000 KAS"]].map(([k, v], i) => (
