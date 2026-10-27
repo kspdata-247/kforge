@@ -216,7 +216,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
         <Field label="Fee wallet" value={creatorWallet} onChange={setCreatorWallet} placeholder="kaspa:… address" mono required />
         <div style={{ fontSize: 12, color: C.ash, marginTop: -6, marginBottom: 12, lineHeight: 1.55 }}>
           The wallet that receives your <span style={{ color: C.jade, fontWeight: 600 }}>40% of every trading fee</span>, on the curve
-          and in the pool. It can be your connected wallet or any other Kaspa address you control, such as a cold or team wallet.
+          and in the pool. It can be your connected wallet or any other Kaspa address.
           Fees are paid out automatically whenever at least 10 KAS has built up.
           {" "}<span style={{ color: C.amber }}>It is written into the token's contracts and can never be changed.</span>
         </div>
