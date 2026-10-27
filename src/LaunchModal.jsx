@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 
-/* KForge launch modal — avatar (uploaded to IPFS via backend) + optional socials.
-   If no avatar is chosen, the token falls back to the rung-ladder mark on display.
+/* KForge launch modal — token image (uploaded to the KForge API) + optional socials.
+   If no image is chosen, the token falls back to the rung-ladder mark on display.
    Colors match the app palette (sampled from the logo). */
 
 const C = {
@@ -58,9 +58,9 @@ function Field({ label, value, onChange, placeholder, mono, area, optional, requ
 
 function Row({ k, v, dim }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
       <span style={{ fontSize: 13, color: dim ? C.ashDim : C.ash }}>{k}</span>
-      <span style={{ fontSize: 13.5, fontFamily: "'JetBrains Mono',monospace", color: dim ? C.ashDim : C.bone }}>{v}</span>
+      <span style={{ fontSize: 13.5, fontFamily: "'JetBrains Mono',monospace", color: dim ? C.ashDim : C.bone, textAlign: "right" }}>{v}</span>
     </div>
   );
 }
@@ -84,6 +84,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
   const imgBlocked = !!avatar && !avatar.cid;
   const imgReady = !!avatar?.cid;
   const valid = name.trim().length >= 2 && ticker.trim().length >= 1 && /^kaspa(test)?:/.test(creatorWallet.trim()) && !imgBlocked && imgReady;
+  const otherWallet = !!wallet && !!creatorWallet.trim() && creatorWallet.trim() !== wallet;
 
   async function onPickFile(e) {
     const file = e.target.files?.[0];
@@ -93,7 +94,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
     const preview = URL.createObjectURL(file);
     setAvatar({ preview, uploading: !!apiBase });
 
-    // upload to IPFS via backend (keeps the pinning key server-side). If no API, keep preview only.
+    // upload to the KForge API. If no API, keep preview only.
     if (apiBase) {
       try {
         const fd = new FormData();
@@ -182,11 +183,11 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
       }}>
         <h2 style={{ fontSize: 22, fontWeight: 800, color: C.bone, margin: "0 0 6px" }}>Forge a token</h2>
         <p style={{ fontSize: 13.5, color: C.ash, lineHeight: 1.55, marginBottom: 22 }}>
-          Fair launch on an open bonding curve. No pre-mine and no allocation: you buy on the same
-          curve as everyone. The mint authority dies at launch.
+          A fair launch on an open bonding curve. No pre-mine and no allocation: you buy on the same
+          curve as everyone else. The supply is fixed at launch and nobody can ever mint more.
         </p>
 
-        {/* avatar uploader */}
+        {/* token image */}
         <div style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 20 }}>
           <button onClick={() => fileRef.current?.click()} style={{
             width: 72, height: 72, borderRadius: 16, border: `1px dashed ${avatar ? "transparent" : C.line}`,
@@ -198,20 +199,20 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
               : <span style={{ fontSize: 26, color: "#4A544F", fontWeight: 300 }}>+</span>}
             {avatar?.uploading && (
               <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.55)", display: "flex",
-                alignItems: "center", justifyContent: "center", fontSize: 10, color: C.jade }}>pinning…</div>
+                alignItems: "center", justifyContent: "center", fontSize: 10, color: C.jade }}>uploading…</div>
             )}
           </button>
           <div>
             <div style={{ fontSize: 13.5, fontWeight: 600, color: C.bone }}>Token image</div>
             <div style={{ fontSize: 12, color: C.ash, marginTop: 2, lineHeight: 1.5 }}>
               {avatar?.cid ? "Uploaded ✓" : avatar?.error ? "Upload failed. Retry, or remove the image"
-                : "Required."}
+                : "Required. PNG, JPEG, GIF or WebP, up to 5 MB."}
             </div>
             <button onClick={() => fileRef.current?.click()} style={{
               marginTop: 8, background: "none", border: `1px solid ${C.line}`, color: C.bone,
               fontSize: 12.5, padding: "6px 12px", borderRadius: 8, cursor: "pointer",
             }}>{avatar ? "Change image" : "Upload image"}</button>
-            <input ref={fileRef} type="file" accept="image/*" onChange={onPickFile} style={{ display: "none" }} />
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={onPickFile} style={{ display: "none" }} />
           </div>
         </div>
 
@@ -226,19 +227,29 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
         <Field label="X (Twitter)" value={x} onChange={setX} placeholder="https://x.com/…" mono />
         <Field label="Telegram" value={tg} onChange={setTg} placeholder="https://t.me/…" mono />
         <Field label="Website" value={web} onChange={setWeb} placeholder="https://…" mono />
-        <div style={{ marginTop: 10, marginBottom: 4, fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em" }}>Creator rewards</div>
-        <Field label="Fee payout wallet" value={creatorWallet} onChange={setCreatorWallet} placeholder="kaspatest:…" mono required />
-        <div style={{ fontSize: 12, color: C.ash, marginTop: -6, marginBottom: 12, lineHeight: 1.5 }}>
-          After your token graduates to the AMM pool, you earn <span style={{ color: C.jade, fontWeight: 600 }}>50% of swap fees</span>, paid to this wallet on every trade. No rewards on the bonding curve.
+
+        <div style={{ marginTop: 10, marginBottom: 4, fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em" }}>Your creator fees</div>
+        <Field label="Fee wallet" value={creatorWallet} onChange={setCreatorWallet} placeholder="kaspa:… address" mono required />
+        <div style={{ fontSize: 12, color: C.ash, marginTop: -6, marginBottom: 12, lineHeight: 1.55 }}>
+          The wallet that receives your <span style={{ color: C.jade, fontWeight: 600 }}>40% of every trading fee</span>, on the curve
+          and in the pool. It can be your connected wallet or any other Kaspa address you control, such as a cold or team wallet.
+          Fees are paid out automatically whenever at least 10 KAS has built up.
+          {" "}<span style={{ color: C.amber }}>It is written into the token's contracts and can never be changed.</span>
         </div>
+        {otherWallet && (
+          <div style={{ fontSize: 12, color: C.amber, background: "rgba(58,42,18,.35)", border: `1px solid ${C.amberDim}`,
+            borderRadius: 9, padding: "8px 11px", marginBottom: 12, lineHeight: 1.5 }}>
+            This is not your connected wallet. Double-check the address: fees sent to a wallet you do not control cannot be recovered.
+          </div>
+        )}
 
         <div style={{ background: C.panel2, borderRadius: 10, padding: 14, margin: "10px 0 20px", display: "grid", gap: 8 }}>
-          <Row k="Graduation raises" v="~10,000 KAS" dim />
+          <Row k="Forge cost" v="free · you pay the network fee" dim />
           <Row k="Supply" v="1B fixed · 800M curve / 200M pool" dim />
-          <Row k="Graduation at" v="800M sold, then an AMM pool" dim />
-          <Row k="Curve fees" v="1% protocol · 1% burn" dim />
-          <Row k="Pool fees" v="50% protocol · 50% creator" dim />
-          <Row k="Forge cost" v="free" dim />
+          <Row k="Graduation" v="at 800M sold, ~100,000 KAS raised" dim />
+          <Row k="Trading fee" v="1% on the curve and in the pool" dim />
+          <Row k="Fee split" v="40% you · 50% protocol · 10% buyback" dim />
+          <Row k="Burned" v="1 in 100 tokens bought on the curve" dim />
         </div>
 
         <button onClick={launch} disabled={!valid || busy || avatar?.uploading} style={{
