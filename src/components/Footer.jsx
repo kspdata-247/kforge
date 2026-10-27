@@ -61,7 +61,6 @@ export default function Footer({ onNav, onLaunch }) {
             <div style={col}>
               <div style={head}>Community</div>
               <Out href="https://x.com/KForge_xyz">X</Out>
-              <Out href="mailto:info@kforge.xyz">info@kforge.xyz</Out>
             </div>
           </div>
         </div>
