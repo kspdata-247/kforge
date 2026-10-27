@@ -141,7 +141,6 @@ export default function AnalyticsPage({ kasUsd }) {
         </div>
       ) : (
         <>
-          <div style={{ fontSize: 12.5, color: C.amber, marginBottom: 10 }}>Showing testnet totals so far. Full analytics appear as new tokens launch.</div>
           <div style={grid(190)}>
             <Card label="Pool liquidity" accent><Kas v={legacy.poolLiquidityKas} usd={usd} big /></Card>
             <Card label="Locked in curves"><Kas v={legacy.curveLockedKas} usd={usd} big /></Card>
