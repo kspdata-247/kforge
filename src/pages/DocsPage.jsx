@@ -37,7 +37,7 @@ function Section({ id, title, children }) {
 }
 
 const TOC = [
-  ["basics", "Basics"], ["read", "Reading data"], ["trading", "Trading"], ["deposit", "Deposit flow"],
+  ["basics", "Basics"], ["read", "Reading data"], ["trading", "Trading"],
   ["launch", "Launching"], ["example", "Wallet example"], ["indexing", "Indexing and aggregators"], ["contracts", "Contracts"],
 ];
 
@@ -101,12 +101,10 @@ export default function DocsPage() {
           pool id.</P>
         <P><B>Addresses.</B> Wallet parameters are Kaspa addresses. Trading needs a schnorr address (<K>kaspa:q…</K>,
           or <K>kaspatest:q…</K> on testnet), because tokens are held on the owner's own key.</P>
-        <P><B>Rate limits.</B> Per IP, per minute: reads 300, trade endpoints (quote, prepare, submit, execute,
-          reclaim) 60, uploads 10, launches 3. Over the limit returns <K>429</K>. Poll the list endpoints rather than
+        <P><B>Rate limits.</B> Per IP, per minute: reads 300, trade endpoints (prepare, submit) 60, uploads 10, launches 3. Over the limit returns <K>429</K>. Poll the list endpoints rather than
           per-wallet ones, and cache what you get.</P>
         <P><B>Errors.</B> <K>400</K> means the request is wrong and the body says why. <K>409</K> means the request
-          was fine but the chain moved or is not ready yet (a deposit not seen, a curve or pool that moved since you
-          prepared); prepare again or retry.</P>
+          was fine but the chain moved or is not ready yet (a curve or pool that moved since you prepared); prepare again or retry.</P>
       </Section>
 
       <Section id="read" title="Reading data">
@@ -163,20 +161,6 @@ export default function DocsPage() {
         <Ep method="POST" path="/v6/consolidate/submit">{"{ id, signatures[] | signedTxJson }"}.</Ep>
       </Section>
 
-      <Section id="deposit" title="Deposit flow">
-        <P>For wallets that can send KAS but not sign transactions, a curve buy can be funded by an ordinary transfer to a
-          one-time deposit address. The address is a script that can only do two things: complete exactly this buy,
-          with the tokens and all unused KAS going to the buyer, or, after the deadline, return the deposit to the
-          buyer.</P>
-        <Ep method="POST" path="/v6/buy/quote">{"{ token, qty, buyer }"}. Returns <K>depositAddress</K>,
-          <K>depositAmount</K> (the cost plus a 5% price buffer and network costs; the excess comes back) and
-          <K>reclaimDeadline</K> (one hour, unix ms).</Ep>
-        <Ep method="POST" path="/v6/buy/execute">{"{ token, qty, buyer, reclaimDeadline }"}. Spend the funded deposit into
-          the buy. Returns <K>409</K> until the deposit is visible; retry.</Ep>
-        <Ep method="POST" path="/v6/buy/reclaim">{"{ token, qty, buyer, reclaimDeadline }"}. After the deadline, return an
-          unexecuted deposit to the buyer. Anyone may call it; the script only ever pays the buyer.</Ep>
-      </Section>
-
       <Section id="launch" title="Launching">
         <Ep method="POST" path="/v6/launch">{"{ name, ticker, desc?, image?, x?, web?, creatorWallet }"}. Creates the token
           and its curve in two transactions. <K>creatorWallet</K> receives the creator's 40% of fees and is fixed
@@ -201,7 +185,7 @@ export default function DocsPage() {
       <Section id="indexing" title="Indexing and aggregators">
         <P><B>Positions are relative.</B> Every KForge covenant finds its outputs from its own input, never from fixed
           positions, so several curves and pools can be traded in one transaction. Each trade's outputs sit together
-          starting at the covenant's successor; a deposit's change sits right after them.</P>
+          starting at the covenant's successor.</P>
         <P><B>Everything is on chain.</B> The KForge indexer follows the virtual chain
           (<K>get_virtual_chain_from_block_v2</K>) and reads each new state from the arguments of the transaction that
           spends a curve or pool, accepting it only if the covenant compiled with that state hashes to the actual output.

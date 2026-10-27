@@ -19,7 +19,7 @@ function S({ n, id, title, children }) {
   );
 }
 
-const TITLES = ["Eligibility", "What KForge is", "Your wallet", "Creating tokens", "Trading and deposits", "Fees",
+const TITLES = ["Eligibility", "What KForge is", "Your wallet", "Creating tokens", "Trading", "Fees",
   "Promotional features", "Testnet", "What you must not do", "Content and intellectual property",
   "Our discretion over the interface", "Privacy and public data", "Disclaimers", "Limitation of liability", "Indemnity",
   "Changes", "Governing law and disputes", "Contact"];
@@ -83,15 +83,10 @@ export default function TermsPage({ onNav }) {
         </UL>
       </S>
 
-      <S n="5" id="t5" title="Trading and deposits">
-        <P>There are two ways to trade on KForge:</P>
-        <UL>
-          <li><B>Signing in your wallet.</B> KForge prepares the transaction for the trade you ask for, your wallet shows it to you, and you sign and submit it from your own wallet. Nothing happens unless you sign.</li>
-          <li><B>A deposit address.</B> You get a quote and send KAS from your own wallet to a one-time deposit address. That address is a script which can only complete the quoted trade, sending your tokens and any unused KAS to your wallet, or, after a deadline, return the deposit to you. It cannot send your funds anywhere else.</li>
-        </UL>
+      <S n="5" id="t5" title="Trading">
+        <P>You trade on KForge by signing in your own wallet. KForge prepares the transaction for the trade you ask for, your wallet shows it to you, and you sign and submit it from your own wallet. Nothing happens unless you sign.</P>
         <P>A trade can become unavailable if the price or the state of a curve or pool changes before it is completed, and
-          trades can fail for reasons outside our control, including network congestion or outages. If a deposit is not
-          used for its trade, it can be reclaimed to your wallet after its deadline.</P>
+          trades can fail for reasons outside our control, including network congestion or outages.</P>
         <P>Trades are subject to limits enforced by the covenants or our systems, including a minimum trade size on the
           bonding curve and a minimum amount of KAS that must remain in each pool.</P>
         <P>Prices, charts, balances and other figures shown by KForge are derived from network data and may be delayed or

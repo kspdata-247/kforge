@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { sendKaspa, signTransaction, canSignTransactions } from "../wallet.js";
+import { signTransaction, canSignTransactions } from "../wallet.js";
 import {
   C, MONO, SOMPI, TOKENS_PER_STEP, fmtTokens, fmtKas,
   toTokens, toSteps, quoteBuy, quoteSell, quoteSwap, quoteSwapSell, fmtPricePerToken,
@@ -10,10 +10,7 @@ import { refFor } from "../referral";
 
 /* Trades are prepared by the API, signed in the user's wallet and submitted back. The
    wallet's signature (SIGHASH_ALL) covers every output, and the API checks it against the
-   user's key before broadcasting. A curve buy falls back to a one-time deposit address when
-   the wallet cannot sign transactions. */
-
-const DEPOSIT_KEY = "kforge_v6_deposit";
+   user's key before broadcasting. */
 
 // the connected wallet (KasWare or Kaspire) signs; see wallet.js
 const canSign = () => canSignTransactions();
@@ -39,9 +36,6 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
   const [amount, setAmount] = useState("");       // tokens (curve, pool sell) or KAS (pool buy)
   const [slippage, setSlippage] = useState(1);
   const [status, setStatus] = useState({ kind: "idle" });
-  const [deposit, setDeposit] = useState(() => {
-    try { const d = JSON.parse(localStorage.getItem(DEPOSIT_KEY) || "null"); return d && d.token === token ? d : null; } catch { return null; }
-  });
   const [holdings, setHoldings] = useState(null);   // total, real tokens
   const [largest, setLargest] = useState(null);     // the largest single holding: what one sell can use
   const [pieces, setPieces] = useState(0);          // how many holdings the balance is split across
@@ -102,7 +96,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
           const { r } = await signed("/v6/buy/direct/prepare", { token, qty: quote.qty, buyer: wallet }, "/v6/buy/direct/submit", "purchase");
           finish(`Bought ${fmtTokens(quote.youReceive)} ${t.ticker}`, r.txid);
         } else {
-          await depositBuy(quote.qty);
+          throw new Error("Your wallet can't sign transactions. Connect KasWare or Kaspire.");
         }
       } else {
         const { p, r } = await signed("/v6/sell/prepare", { token, qty: quote.qty, seller: wallet }, "/v6/sell/submit", "sale");
@@ -113,42 +107,6 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     } finally {
       inFlight.current = false;
     }
-  }
-
-  /* a curve buy paid by an ordinary transfer to a one-time deposit address */
-  async function depositBuy(qty) {
-    setStatus({ kind: "pending", message: "Getting a quote…" });
-    const q = await v6Post("/v6/buy/quote", { token, qty, buyer: wallet });
-    const d = { token, qty, buyer: wallet, reclaimDeadline: q.reclaimDeadline, depositAddress: q.depositAddress };
-    setStatus({ kind: "pending", message: "Approve the transfer in your wallet…", detail: `${fmtKas(q.depositAmount)} KAS` });
-    await sendKaspa(q.depositAddress, Number(q.depositAmount));
-    localStorage.setItem(DEPOSIT_KEY, JSON.stringify(d)); setDeposit(d);
-    for (let i = 0; i < 60; i++) {
-      setStatus({ kind: "pending", message: "Deposit sent. Waiting for it to appear…", detail: `${i * 2}s` });
-      try {
-        const r = await v6Post("/v6/buy/execute", { token, qty, buyer: wallet, reclaimDeadline: q.reclaimDeadline });
-        localStorage.removeItem(DEPOSIT_KEY); setDeposit(null);
-        finish(`Bought ${fmtTokens(r.tokens)} ${t.ticker}`, r.txid);
-        return;
-      } catch (e) {
-        if (e.status !== 409 && !String(e.message).includes("not found yet")) throw e;
-        await new Promise((res) => setTimeout(res, 2000));
-      }
-    }
-    throw new Error("The deposit has not appeared yet. If it never does, you can reclaim it after the deadline.");
-  }
-
-  async function doReclaim() {
-    if (!deposit || inFlight.current) return;
-    inFlight.current = true;
-    setStatus({ kind: "pending", message: "Reclaiming your deposit…" });
-    try {
-      const r = await v6Post("/v6/buy/reclaim", { token: deposit.token, qty: deposit.qty, buyer: deposit.buyer, reclaimDeadline: deposit.reclaimDeadline });
-      localStorage.removeItem(DEPOSIT_KEY); setDeposit(null);
-      setStatus({ kind: "done", message: "Deposit returned to your wallet", txid: (r.txids || [])[0] });
-    } catch (e) {
-      setStatus({ kind: "error", message: "Reclaim failed", detail: errText(e) });
-    } finally { inFlight.current = false; }
   }
 
   async function doMerge() {
@@ -186,8 +144,6 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     : spendable
     ? [0.25, 0.5, 0.75, 1].map((f) => toTokens(toSteps(spendable * f))).filter((v, i, a) => v > 0 && a.indexOf(v) === i)
     : [];
-  const reclaimReady = deposit && Date.now() >= deposit.reclaimDeadline;
-  const minsLeft = deposit ? Math.max(0, Math.ceil((deposit.reclaimDeadline - Date.now()) / 60000)) : 0;
 
   return (
     <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: 22 }}>
@@ -317,25 +273,12 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
             {!wallet ? "Connect wallet" : busy ? "Waiting for your wallet…" : graduated ? "Swap" : side === "buy" ? `Buy ${t.ticker}` : `Sell ${t.ticker}`}
           </button>
           {!graduated && side === "buy" && wallet && !canSign() && (
-            <div style={{ fontSize: 11.5, color: C.ashDim, marginTop: 8 }}>Your wallet pays by transfer to a one-time deposit address.</div>
+            <div style={{ fontSize: 11.5, color: C.ashDim, marginTop: 8 }}>Your wallet can't sign transactions. Connect KasWare or Kaspire to trade.</div>
           )}
         </>
       )}
 
       <StatusBanner state={status} onDismiss={() => setStatus({ kind: "idle" })} />
-
-      {deposit && (
-        <div style={{ marginTop: 12, padding: "12px 14px", background: "rgba(255,174,79,.07)", border: "1px solid rgba(255,174,79,.2)", borderRadius: 10, fontSize: 13 }}>
-          {reclaimReady ? (
-            <>
-              <div style={{ color: C.ash, marginBottom: 8 }}>A deposit of yours was not used. You can take it back now.</div>
-              <button onClick={doReclaim} disabled={busy} style={{ ...btn(C.amberLight, C.amberDeep, busy), padding: "10px 0" }}>Reclaim deposit</button>
-            </>
-          ) : (
-            <div style={{ color: C.ash }}>Your deposit is safe: it can only complete your buy or return to you.{minsLeft > 0 && ` If unused, it can be reclaimed in ~${minsLeft} minute${minsLeft !== 1 ? "s" : ""}.`}</div>
-          )}
-        </div>
-      )}
 
       <p style={{ fontSize: 11.5, color: C.ashDim, lineHeight: 1.55, marginTop: 14, marginBottom: 0 }}>
         Your wallet signs each trade; the covenant enforces price, fee and supply on chain. No admin key, no custody.

@@ -124,18 +124,13 @@ export default function HowPage({ onNav, onLaunch }) {
       </Section>
 
       <Section id="trading" title="How a trade works, without custody">
-        <P>You never hand your funds to us. There are two ways to trade, and in both the outcome is enforced by
+        <P>You never hand your funds to us. You trade by signing in your own wallet, and the outcome is enforced by
           scripts on Kaspa, not by our servers.</P>
         <H4>Sign in your wallet</H4>
-        <P>With a wallet that signs Kaspa transactions, such as Kasware, KForge prepares the trade and your wallet
+        <P>With a wallet that signs Kaspa transactions, such as KasWare or Kaspire, KForge prepares the trade and your wallet
           shows it to you and signs it: one transaction, sent from your own wallet. Buys, sells, pool swaps and merging
           your holdings all work this way.</P>
-        <H4>Send to a deposit address</H4>
-        <P>With any wallet that can send KAS, you get a quote and a one-time deposit address built for exactly that
-          trade, and make one ordinary transfer to it. The deposit can only be spent to complete your trade, with your
-          tokens and your change going to your wallet, or be returned to you after an hour. It can never go anywhere
-          else.</P>
-        <P>Either way our backend <B>cannot change the terms, take your funds, or redirect your tokens</B>: the scripts
+        <P>Our backend <B>cannot change the terms, take your funds, or redirect your tokens</B>: the scripts
           holding them only allow the outcomes above, and every transaction is checked before it is sent.</P>
       </Section>
 
