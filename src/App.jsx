@@ -8,9 +8,18 @@ import CreatorPage from "./components/CreatorPage";
 import { captureRef } from "./referral";
 import Leaderboard from "./components/Leaderboard";
 import TokenPage from "./components/TokenPage";
+import Footer from "./components/Footer.jsx";
+import HowPage from "./pages/HowPage.jsx";
+import DocsPage from "./pages/DocsPage.jsx";
+import TermsPage from "./pages/TermsPage.jsx";
+import PrivacyPage from "./pages/PrivacyPage.jsx";
+import AnalyticsPage from "./pages/AnalyticsPage.jsx";
 import LaunchModal from "./LaunchModal.jsx";
 import WalletModal from "./WalletModal.jsx";
 import { reconnect, connectWallet, switchToTestnet, getNetwork, disconnectWallet, onAccountsChanged } from "./wallet.js";
+
+/* Content pages: one route each, linkable like every other view. */
+const CONTENT_VIEWS = ["how", "docs", "terms", "privacy", "analytics"];
 
 /* map the API's TokenView (snake_case) onto the UI shape.
    NOTE: sold / curveSupply stay in covenant STEPS here — every component
@@ -67,6 +76,7 @@ function readHash() {
   if (kind === "creator" && arg) return { view: "creator", wallet: decodeURIComponent(arg) };
   if (kind === "leaderboard") return { view: "leaderboard" };
   if (kind === "portfolio") return { view: "portfolio" };
+  if (CONTENT_VIEWS.includes(kind)) return { view: kind };
   return { view: "home" };
 }
 
@@ -152,7 +162,8 @@ export default function App() {
       view === "token" && activeId ? `#/token/${activeId}` :
       view === "creator" && creatorWallet ? `#/creator/${encodeURIComponent(creatorWallet)}` :
       view === "leaderboard" ? "#/leaderboard" :
-      view === "portfolio" ? "#/portfolio" : "#/";
+      view === "portfolio" ? "#/portfolio" :
+      CONTENT_VIEWS.includes(view) ? `#/${view}` : "#/";
     if (window.location.hash !== want) window.history.replaceState(null, "", want);
   }, [view, activeId, creatorWallet]);
 
@@ -170,6 +181,7 @@ export default function App() {
 
   const open = (t) => { setActiveId(t.rungCovId); setView("token"); window.scrollTo(0, 0); };
   const openCreator = (w) => { setCreatorWallet(w); setView("creator"); window.scrollTo(0, 0); };
+  const nav = (v) => { setView(v); window.scrollTo(0, 0); };
   const active = tokens.find((t) => t.rungCovId === activeId);
 
   return (
@@ -329,6 +341,12 @@ export default function App() {
         </div>
       )}
 
+      {view === "how" && <HowPage onNav={nav} onLaunch={() => setLaunching(true)} />}
+      {view === "docs" && <DocsPage onNav={nav} />}
+      {view === "terms" && <TermsPage onNav={nav} />}
+      {view === "privacy" && <PrivacyPage onNav={nav} />}
+      {view === "analytics" && <AnalyticsPage onNav={nav} kasUsd={kasUsd} tokens={tokens} />}
+
       {showWalletModal && <WalletModal onClose={() => setShowWalletModal(false)} onSelect={handleWalletSelect} error={walletErr} />}
       {launching && (
         <LaunchModal
@@ -342,37 +360,7 @@ export default function App() {
         />
       )}
 
-      <footer style={{ borderTop: `1px solid ${C.line}`, marginTop: 40 }}>
-        <div style={{
-          maxWidth: 1180, margin: "0 auto", padding: "24px", display: "flex",
-          justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12,
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <RungLadder progress={0.66} graduated size={20} />
-            <span style={{ fontSize: 13, color: C.ash }}>
-              Running on Kaspa testnet-10. Tokens here carry no value.
-            </span>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-            <a href="https://kforge.xyz" style={{ fontSize: 13, color: C.ash, textDecoration: "none" }}>
-              kforge.xyz
-            </a>
-            <a href="https://kforge.xyz/docs.html" style={{ fontSize: 13, color: C.ash, textDecoration: "none" }}>
-              Docs
-            </a>
-            <a href="https://kforge.xyz/how.html" style={{ fontSize: 13, color: C.ash, textDecoration: "none" }}>
-              How it works
-            </a>
-            <a href="https://kforge.xyz/terms.html" style={{ fontSize: 13, color: C.ash, textDecoration: "none" }}>
-              Terms
-            </a>
-            <a href="https://x.com/KForge_xyz" target="_blank" rel="noreferrer"
-               style={{ fontSize: 13, color: C.ash, textDecoration: "none" }}>
-              X
-            </a>
-          </div>
-        </div>
-      </footer>
+      <Footer onNav={nav} onLaunch={() => setLaunching(true)} />
     </div>
   );
 }

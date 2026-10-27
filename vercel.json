@@ -1,5 +1,16 @@
 {
   "buildCommand": "vite build",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/docs.html", "destination": "/#/docs", "permanent": true },
+    { "source": "/how.html", "destination": "/#/how", "permanent": true },
+    { "source": "/terms.html", "destination": "/#/terms", "permanent": true },
+    { "source": "/privacy.html", "destination": "/#/privacy", "permanent": true },
+    { "source": "/docs", "destination": "/#/docs", "permanent": true },
+    { "source": "/how", "destination": "/#/how", "permanent": true },
+    { "source": "/terms", "destination": "/#/terms", "permanent": true },
+    { "source": "/privacy", "destination": "/#/privacy", "permanent": true },
+    { "source": "/analytics", "destination": "/#/analytics", "permanent": true }
+  ],
   "rewrites": [{ "source": "/(.*)", "destination": "/" }]
 }
