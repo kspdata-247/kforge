@@ -26,38 +26,38 @@ const CONTENT_VIEWS = ["how", "docs", "terms", "privacy", "analytics"];
    converts to real tokens via toTokens() at render time. Raw token amounts
    (pool reserves, burned) are already real tokens and are kept as-is. */
 function fromApi(v) {
+  const pool = v.pool || null;
+  const phase = pool ? "Graduated" : (v.sold >= v.curveSupply ? "Terminal" : "OnCurve");
   return {
-    id: v.id,
+    id: v.rungCovId,
     name: v.name || "Unnamed",
     ticker: v.ticker || "",
-    desc: (v.descriptor && v.descriptor.desc) || "",
+    desc: v.desc || "",
     image: v.image || "",
-    x: (v.descriptor && v.descriptor.x) || "",
-    tg: (v.descriptor && v.descriptor.tg) || "",
-    web: (v.descriptor && v.descriptor.web) || "",
-    creatorWallet: (v.descriptor && v.descriptor.creator_wallet) || "",
-    rungCovId: v.rung_cov_id,
-    tokenCovId: v.token_cov_id || "",
-    launchTxid: v.launch_txid,
-    phase: v.phase,
+    x: v.x || "",
+    tg: v.tg || "",
+    web: v.web || "",
+    creatorWallet: v.creatorAddress || "",
+    rungCovId: v.rungCovId,
+    tokenCovId: v.tokenCovId || "",
+    launchTxid: v.launchTxid,
+    phase,
     sold: v.sold,                       // steps
-    curveSupply: v.curve_supply,        // steps
-    poolReserveRaw: v.pool_reserve,     // real tokens
-    accumulated: v.accumulated,         // sompi
-    poolKas: v.pool_kas,                // sompi
-    poolTok: v.pool_tok,                // real tokens
-    burned: v.burned,                   // real tokens
+    curveSupply: v.curveSupply,         // steps
+    poolReserveRaw: pool ? pool.tokenReserve : 0,  // real tokens
+    accumulated: pool ? 0 : (v.curveValue || 0),   // sompi held by the curve
+    poolKas: pool ? pool.kasReserve : 0,           // sompi
+    poolTok: pool ? pool.tokenReserve : 0,         // real tokens
+    burned: v.burned || 0,              // real tokens
     base: v.base,
     slope: v.slope,
-    feeBps: v.fee_bps || 100,
+    feeBps: 100,
     volume24h: v.volume24h || 0,
     trades24h: v.trades24h || 0,
     holders: v.holders || 0,
-    fairLaunchWindowStart: v.fairLaunchWindowStart || 0,
-    fairLaunchWindowEnd: v.fairLaunchWindowEnd || 0,
-    fairLaunchLots: v.fairLaunchLots || 0,
-    fairLaunchWalletCap: v.fairLaunchWalletCap || 0,
-    fairLaunchDistributed: v.fairLaunchDistributed || false,
+    feesOwed: v.feesOwed || 0,
+    vaultOwed: pool ? pool.vaultOwed : (v.vaultOwed || 0),
+    fairLaunchWindowStart: 0, fairLaunchWindowEnd: 0, fairLaunchLots: 0, fairLaunchWalletCap: 0, fairLaunchDistributed: false,
   };
 }
 
