@@ -87,7 +87,7 @@ export default function AnalyticsPage({ kasUsd }) {
   // token links use the app's own hash routing, so no extra wiring in App.jsx
   const openToken = (id) => { window.location.hash = `#/token/${id}`; window.scrollTo(0, 0); };
   const [a, setA] = useState(null);
-  const [legacy, setLegacy] = useState(null);
+  const legacy = null; // the pre-v6 fallback is gone: real tokens exist on the new contracts
   const [err, setErr] = useState("");
   const [period, setPeriod] = useState("h24");
   const [tab, setTab] = useState("volume24h");
@@ -97,7 +97,6 @@ export default function AnalyticsPage({ kasUsd }) {
     const load = () => {
       fetch(`${API_BASE}/v6/analytics`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
         .then((j) => { if (alive) { setA(j); setErr(""); } }).catch(() => alive && setErr("Analytics are unavailable right now."));
-      fetch(`${API_BASE}/stats`).then((r) => (r.ok ? r.json() : null)).then((j) => alive && setLegacy(j)).catch(() => {});
     };
     load();
     const iv = setInterval(() => { if (!document.hidden) load(); }, 30000);

@@ -22,7 +22,7 @@ export function useProfiles(wallets) {
   useEffect(() => {
     if (!key) return;
     let dead = false;
-    fetch(`${API}/profiles?wallets=${encodeURIComponent(key)}`)
+    fetch(`${API}/v6/profiles?wallets=${encodeURIComponent(key)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (!dead && d) setMap((prev) => ({ ...prev, ...d })); })
       .catch(() => {});

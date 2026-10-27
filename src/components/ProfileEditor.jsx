@@ -4,8 +4,9 @@ import { C, MONO } from "../ui";
 
 const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
 
-/** MUST match profile_set in api.rs, or the signature will not verify. */
-const profileMessage = (wallet, handle) => `kforge:profile:${wallet}:${handle}`;
+/** MUST match profile_set in v6api.rs, or the signature will not verify. It covers the picture
+ *  too, so a signed profile cannot be replayed with someone else's image. */
+const profileMessage = (wallet, handle, avatar) => `kforge:profile:${wallet}:${handle}:${avatar}`;
 
 /**
  * Set a display name and picture for your own wallet.
@@ -27,7 +28,7 @@ export default function ProfileEditor({ wallet }) {
 
   useEffect(() => {
     if (!wallet) return;
-    fetch(`${API}/profile/${encodeURIComponent(wallet)}`)
+    fetch(`${API}/v6/profile/${encodeURIComponent(wallet)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((p) => { if (p) { setHandle(p.handle || ""); setAvatar(p.avatar || ""); } })
       .catch(() => {})
@@ -57,18 +58,12 @@ export default function ProfileEditor({ wallet }) {
     if (!/^[A-Za-z0-9_]+$/.test(h)) { setErr("Letters, numbers and underscores only."); return; }
     setBusy(true);
     try {
-      const signature = await signMessage(profileMessage(wallet, h));
-      const r = await fetch(`${API}/profile`, {
+      const signature = await signMessage(profileMessage(wallet, h, avatar || ""));
+      const r = await fetch(`${API}/v6/profile`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wallet, handle: h, avatar, signature }),
+        body: JSON.stringify({ wallet, handle: h, avatar: avatar || "", signature }),
       });
-      if (!r.ok) {
-        throw new Error(
-          r.status === 409 ? "That name is taken" :
-          r.status === 403 ? "That name isn't available" :
-          r.status === 401 ? "Signature did not verify" :
-          r.status === 400 ? "Check the name" : `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw new Error((await r.text()) || `HTTP ${r.status}`);
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (e2) { setErr(String(e2.message || e2)); }

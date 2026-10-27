@@ -73,26 +73,3 @@ export async function getHolders(id) {
   return getJson(`/v6/tokens/${id}/holders`, "holders");
 }
 export const lotsOf = (tokens) => Math.floor((tokens || 0) / LOT);
-
-/* ── legacy trading calls: kept only until the trading panel moves to signed trades ── */
-async function legacyPost(path, body, label) {
-  const r = await fetch(`${BASE}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error(`${label} ${r.status}`);
-  return r.json();
-}
-export const sellPskt = (b) => legacyPost("/sell/pskt", b, "sell/pskt");
-export const buyPskt = (b) => legacyPost("/buy/pskt", b, "buy/pskt");
-export const buyDeposit = (b) => legacyPost("/buy/deposit", b, "buy/deposit");
-export const buyExecute = (b) => legacyPost("/buy/execute", { ...b, ref: refFor(b.tokenId) }, "buy/execute");
-export const sellExecute = (b) => legacyPost("/sell/execute", { ...b, ref: refFor(b.tokenId) }, "sell/execute");
-export const flDeposit = (b) => legacyPost("/fairlaunch/deposit", b, "fairlaunch/deposit");
-export const flStatus = (tokenId) => getJson(`/fairlaunch/status/${tokenId}`, "fairlaunch/status");
-export const reclaim = (b) => legacyPost("/reclaim", b, "reclaim");
-export const sellDeposit = (b) => legacyPost("/sell/deposit", b, "sell/deposit");
-export const submitSigned = (path, b) => legacyPost(path, { ...b, ref: refFor(b.tokenId) }, "submit");
-export const graduate = (tokenId) => legacyPost(`/graduate/${tokenId}`, {}, "graduate");
-export const swapDeposit = (b) => legacyPost("/swap/deposit", b, "swap/deposit");
-export const swapExecute = (b) => legacyPost("/swap/execute", { ...b, ref: refFor(b.tokenId) }, "swap/execute");
-export const swapSellDeposit = (b) => legacyPost("/swap/sell/deposit", b, "swap/sell/deposit");
-export const swapSellExecute = (b) => legacyPost("/swap/sell/execute", { ...b, ref: refFor(b.tokenId) }, "swap/sell/execute");
-export const consolidate = (b) => legacyPost("/consolidate", b, "consolidate");
