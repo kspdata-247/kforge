@@ -34,9 +34,28 @@ export default function CreatorPage({ wallet, kasUsd = 0, onOpenToken, onBack })
   const load = useCallback(() => {
     if (!wallet) return;
     setLoading(true);
-    fetch(`${API}/creator/${encodeURIComponent(wallet)}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((d) => { setData(d); setErr(""); })
+    const j = (path) => fetch(`${API}${path}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))));
+    Promise.all([j("/v6/tokens"), j("/v6/analytics").catch(() => null)])
+      .then(([list, a]) => {
+        const stats = Object.fromEntries(((a && a.tokens) || []).map((t) => [t.token, t]));
+        const tokens = (list || []).filter((v) => v.creatorAddress === wallet).map((v) => {
+          const st = stats[v.rungCovId] || {};
+          return {
+            id: v.rungCovId, rungCovId: v.rungCovId, name: v.name, ticker: v.ticker, image: v.image,
+            phase: v.pool ? "Graduated" : (v.sold >= v.curveSupply ? "Terminal" : "OnCurve"),
+            sold: v.sold, curveSupply: v.curveSupply, holders: v.holders || 0,
+            volumeKas: st.volume || v.volume || 0, feesEarnedKas: Math.floor((st.fees || 0) * 0.4),
+          };
+        });
+        setData({
+          tokens,
+          tokensLaunched: tokens.length,
+          tokensGraduated: tokens.filter((t) => t.phase === "Graduated").length,
+          totalVolumeKas: tokens.reduce((x, t) => x + t.volumeKas, 0),
+          totalFeesKas: tokens.reduce((x, t) => x + t.feesEarnedKas, 0),
+        });
+        setErr("");
+      })
       .catch((e) => setErr(String(e.message || e)))
       .finally(() => setLoading(false));
   }, [wallet]);
@@ -129,10 +148,9 @@ export default function CreatorPage({ wallet, kasUsd = 0, onOpenToken, onBack })
 
           <p style={{ fontSize: 12.5, color: C.ashDim, marginTop: 14, lineHeight: 1.55,
             maxWidth: "76ch" }}>
-            Volume and fees count pool trades only: a purchase on the bonding curve pays
-            its fee into the curve, not to the creator. Figures come from trades this
-            server recorded, so they account for what the covenants paid rather than
-            reading a wallet balance.
+            Read from the Kaspa network. Fees earned are 40% of every trading fee on these tokens,
+            on the curve and in the pool: what has been paid to this fee wallet plus what is still
+            building up.
           </p>
         </>
       )}
