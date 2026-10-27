@@ -112,61 +112,45 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
 
   async function launch() {
     if (!apiBase) { setStatus("API not configured"); return; }
+    if (!wallet) { onConnect && onConnect(); return; }
+    if (!window.kasware?.signPskt) { setErrorMsg("Launching needs a wallet that signs transactions, such as Kasware."); return; }
     setBusy(true);
     setErrorMsg("");
-    // The text is redrawn by its own one-second clock, never by the status checks. It
-    // used to show (poll number + 1) x 4 seconds, redrawn only when a check succeeded, so
-    // a slow or failed check froze it on "(8s)" and a working forge looked hung. Stages
-    // follow the server's real sequence, which confirms a step roughly every 3-4s.
-    const started = Date.now();
-    const stages = [[0, "Creating the curve"], [4, "Minting the supply"], [9, "Opening trading"], [14, "Listing your token"], [30, "Still working, the network is slow"]];
-    const draw = () => {
-      const secs = Math.floor((Date.now() - started) / 1000);
-      const label = stages.filter(([t]) => secs >= t).pop()[1];
-      setStatus(`${label}… (${secs}s)`);
+    const post = async (path, body) => {
+      const r = await fetch(`${apiBase}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const text = await r.text();
+      let j = null; try { j = JSON.parse(text); } catch {}
+      if (!r.ok) throw new Error((j && j.error) || text || `${path} ${r.status}`);
+      return j;
     };
-    draw();
-    const clock = setInterval(draw, 1000);
+    const sign = async (txJson, indexes) => {
+      const signed = await window.kasware.signPskt({ txJsonString: txJson, options: { signInputs: indexes.map((i) => ({ index: i, sighashType: 1 })) } });
+      return typeof signed === "string" ? signed : JSON.stringify(signed);
+    };
     try {
-      const body = {
+      setStatus("Preparing your launch…");
+      const p = await post("/v6/launch/prepare", {
         name: name.trim(), ticker: ticker.trim(), desc: desc.trim(),
-        cid: avatar?.cid || "", x: x.trim(), tg: tg.trim(), web: web.trim(),
-        creatorWallet: creatorWallet.trim(),
-      };
-      const r = await fetch(`${apiBase}/launch`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        image: avatar?.cid || "", x: x.trim(), tg: tg.trim(), web: web.trim(),
+        creatorWallet: creatorWallet.trim(), funder: wallet,
       });
-      if (r.status === 503) throw new Error("Launch service unavailable");
-      if (!r.ok) throw new Error(await r.text());
-      const { launchId } = await r.json();
-      // Poll until done. Each check has its own timeout, so one that never answers
-      // cannot stall the loop; the overall limit is time, not a count of attempts.
-      while (Date.now() - started < 180000) {
+      setStatus("Approve 1 of 2 in your wallet…");
+      const s1 = await sign(p.tokenGenesis.txJson, p.tokenGenesis.inputIndexes);
+      setStatus("Approve 2 of 2 in your wallet…");
+      const s2 = await sign(p.curveGenesis.txJson, p.curveGenesis.inputIndexes);
+      setStatus("Submitting…");
+      const r = await post("/v6/launch/submit", { id: p.id, signedTokenGenesis: s1, signedCurveGenesis: s2 });
+      const started = Date.now();
+      while (Date.now() - started < 90000) {
+        setStatus(`Listing your token… (${Math.floor((Date.now() - started) / 1000)}s)`);
+        const ok = await fetch(`${apiBase}/v6/tokens/${r.rungCovId}`).then((x) => x.ok).catch(() => false);
+        if (ok) { setStatus("Launched!"); setBusy(false); onLaunched && onLaunched(r.rungCovId); onClose(); return; }
         await new Promise((res) => setTimeout(res, 2000));
-        let st;
-        try {
-          const ctl = new AbortController();
-          const timer = setTimeout(() => ctl.abort(), 8000);
-          const ps = await fetch(`${apiBase}/launch/${launchId}`, { signal: ctl.signal });
-          clearTimeout(timer);
-          if (!ps.ok) continue;
-          st = await ps.json();
-        } catch { continue; }
-        if (st.status === "done") {
-          clearInterval(clock);
-          setStatus("Launched!");
-          if (onLaunched && st.token_id) onLaunched(st.token_id);
-          setBusy(false);
-          onClose();
-          return;
-        }
-        if (st.status === "error") throw new Error(st.error || "launch failed");
       }
-      throw new Error("Launch timed out (still processing server-side)");
+      throw new Error("Your token was submitted but is taking a while to appear. It will show up in the list shortly.");
     } catch (e) {
-      clearInterval(clock);
-      console.error('[launch error]', e);
-      setErrorMsg(e.message || JSON.stringify(e) || 'Unknown error');
+      const m = String(e?.message || e);
+      setErrorMsg(/user rejected|denied|cancel/i.test(m) ? "You cancelled the wallet request." : m);
       setStatus("");
       setBusy(false);
     }
@@ -252,14 +236,14 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
           <Row k="Burned" v="1 in 100 tokens bought on the curve" dim />
         </div>
 
-        <button onClick={launch} disabled={!valid || busy || avatar?.uploading} style={{
+        <button onClick={launch} disabled={(wallet && !valid) || busy || avatar?.uploading} style={{
           width: "100%", padding: 14, borderRadius: 11, border: "none",
           cursor: valid && !busy && !avatar?.uploading ? "pointer" : "default",
           fontWeight: 700, fontSize: 15, color: C.base,
           background: valid ? `linear-gradient(180deg,${C.amberLight},${C.amberDeep})` : C.ashDim,
           boxShadow: valid ? `0 0 24px ${C.amberDim}` : "none",
         }}>
-          {busy ? (status || "Forging…") : avatar?.uploading ? "Uploading image…" : avatar?.error ? "Fix the image to continue" : "Launch on curve"}
+          {!wallet ? "Connect wallet" : busy ? (status || "Forging…") : avatar?.uploading ? "Uploading image…" : avatar?.error ? "Fix the image to continue" : "Launch on curve"}
         </button>
         {errorMsg && <div style={{color:"#ff6b6b",marginTop:8,fontSize:13}}>{errorMsg}</div>}
       </div>

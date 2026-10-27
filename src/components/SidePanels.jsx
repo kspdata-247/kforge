@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { C, MONO, fmtTokens, fmtKas, shortAddr, shortHash, EXPLORER_TX, timeAgo } from "../ui";
+import { C, MONO, fmtTokens, fmtKas, EXPLORER_TX, timeAgo } from "../ui";
 import { useProfiles, WalletLabel } from "../profiles";
-import { API_BASE } from "../api";
+import { getTrades, getHolders } from "../api";
 
 /* ============================================================================
-   Everything here is derived from real executions the server broadcast.
+   Everything here is read from the Kaspa network by the KForge indexer.
    Nothing is estimated, and a metric we cannot compute is omitted rather than
    shown as a zero.
 ============================================================================ */
@@ -21,6 +21,20 @@ function Panel({ title, right, children, pad = 16 }) {
   );
 }
 
+/* poll a loader while the tab is visible, and refresh on return */
+function usePoll(load, deps, every) {
+  useEffect(() => {
+    let dead = false;
+    const run = () => load((v) => { if (!dead) v(); });
+    run();
+    const tick = () => { if (!document.hidden) run(); };
+    document.addEventListener("visibilitychange", tick);
+    const iv = setInterval(tick, every);
+    return () => { dead = true; clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
+
 /* --------------------------- split bar (buys vs sells) -------------------- */
 function SplitBar({ a, b }) {
   const total = (a || 0) + (b || 0);
@@ -32,7 +46,7 @@ function SplitBar({ a, b }) {
     </div>
   );
 }
-function SplitRow({ leftVal, leftLabel, rightVal, rightLabel }) {
+function SplitRow({ leftVal, leftLabel, rightVal, rightLabel, a, b }) {
   return (
     <div style={{ marginBottom: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5, fontFamily: MONO }}>
@@ -43,34 +57,34 @@ function SplitRow({ leftVal, leftLabel, rightVal, rightLabel }) {
           {rightVal} <span style={{ color: C.ash, fontWeight: 400, fontSize: 12.5 }}>{rightLabel}</span>
         </span>
       </div>
-      <SplitBar a={leftVal} b={rightVal} />
+      <SplitBar a={a ?? leftVal} b={b ?? rightVal} />
     </div>
   );
 }
 
 /* =============================== MARKET STATS ============================= */
+const WINDOW = { "5m": 300, "1h": 3600, "1d": 86400 };
+
 export function StatsPanel({ tokenId }) {
   const [tf, setTf] = useState("1d");
-  const [s, setS] = useState(null);
+  const [trades, setTrades] = useState(null);
+  usePoll((set) => getTrades(tokenId).then((x) => set(() => setTrades(x || []))).catch(() => {}), [tokenId], 20000);
 
-  useEffect(() => {
-    let dead = false;
-    const load = () =>
-      fetch(`${API_BASE}/tokens/${tokenId}/stats?tf=${tf}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { if (!dead) setS(d); })
-        .catch(() => {});
-    load();
-    // only while the tab is visible; refresh on return
-    const tick = () => { if (!document.hidden) load(); };
-    document.addEventListener("visibilitychange", tick);
-    const iv = setInterval(tick, 20000);
-    return () => { dead = true; clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
-  }, [tokenId, tf]);
+  const s = (() => {
+    if (!trades) return null;
+    const since = Math.floor(Date.now() / 1000) - WINDOW[tf];
+    const win = trades.filter((t) => t.ts >= since);
+    const buys = win.filter((t) => t.side === "buy"), sells = win.filter((t) => t.side === "sell");
+    const sum = (a) => a.reduce((x, t) => x + (t.kas || 0), 0);
+    const oldest = win[win.length - 1], newest = win[0];
+    return {
+      volume: sum(win), buys: buys.length, sells: sells.length, buyVol: sum(buys), sellVol: sum(sells),
+      change: oldest && newest && oldest.price > 0 ? (newest.price / oldest.price - 1) * 100 : 0,
+    };
+  })();
 
   const tabs = [["5m", "5m"], ["1h", "1h"], ["1d", "24h"]];
-  const change = s?.price_change || 0;
-  const up = change >= 0;
+  const up = (s?.change || 0) >= 0;
 
   return (
     <Panel
@@ -79,10 +93,8 @@ export function StatsPanel({ tokenId }) {
         <div style={{ display: "flex", background: C.panel2, borderRadius: 7, padding: 2, gap: 2 }}>
           {tabs.map(([k, l]) => (
             <button key={k} onClick={() => setTf(k)} style={{
-              fontSize: 11.5, fontWeight: 600, padding: "4px 9px", borderRadius: 5, border: "none",
-              cursor: "pointer",
-              background: tf === k ? C.line : "transparent",
-              color: tf === k ? C.bone : C.ash,
+              fontSize: 11.5, fontWeight: 600, padding: "4px 9px", borderRadius: 5, border: "none", cursor: "pointer",
+              background: tf === k ? C.line : "transparent", color: tf === k ? C.bone : C.ash,
             }}>{l}</button>
           ))}
         </div>
@@ -97,25 +109,18 @@ export function StatsPanel({ tokenId }) {
               <div style={{ fontSize: 11.5, color: C.ash, marginBottom: 3 }}>Price change</div>
               <span style={{
                 fontSize: 13, fontWeight: 700, fontFamily: MONO,
-                color: change === 0 ? C.ash : up ? C.jade : "#D4736E",
-                background: change === 0 ? "transparent" : up ? C.jadeDim : "#3A1A1A",
-                padding: change === 0 ? 0 : "3px 8px", borderRadius: 6,
-              }}>{change === 0 ? "—" : `${up ? "↑" : "↓"} ${Math.abs(change).toFixed(2)}%`}</span>
+                color: s.change === 0 ? C.ash : up ? C.jade : "#D4736E",
+                background: s.change === 0 ? "transparent" : up ? C.jadeDim : "#3A1A1A",
+                padding: s.change === 0 ? 0 : "3px 8px", borderRadius: 6,
+              }}>{s.change === 0 ? "—" : `${up ? "↑" : "↓"} ${Math.abs(s.change).toFixed(2)}%`}</span>
             </div>
             <div style={{ textAlign: "right" }}>
               <div style={{ fontSize: 11.5, color: C.ash, marginBottom: 3 }}>Volume</div>
-              <div style={{ fontSize: 15, fontWeight: 700, fontFamily: MONO, color: C.bone }}>
-                {fmtKas(s.volume, 2)} KAS
-              </div>
+              <div style={{ fontSize: 15, fontWeight: 700, fontFamily: MONO, color: C.bone }}>{fmtKas(s.volume, 2)} KAS</div>
             </div>
           </div>
-
-          <SplitRow leftVal={s.buys || 0} leftLabel="buys" rightVal={s.sells || 0} rightLabel="sells" />
-          <SplitRow
-            leftVal={fmtKas(s.buy_vol, 1)} leftLabel="buy vol"
-            rightVal={fmtKas(s.sell_vol, 1)} rightLabel="sell vol"
-          />
-          <SplitRow leftVal={s.buyers || 0} leftLabel="buyers" rightVal={s.sellers || 0} rightLabel="sellers" />
+          <SplitRow leftVal={s.buys} leftLabel="buys" rightVal={s.sells} rightLabel="sells" />
+          <SplitRow leftVal={fmtKas(s.buyVol, 1)} leftLabel="buy vol" rightVal={fmtKas(s.sellVol, 1)} rightLabel="sell vol" a={s.buyVol} b={s.sellVol} />
         </>
       )}
     </Panel>
@@ -123,60 +128,38 @@ export function StatsPanel({ tokenId }) {
 }
 
 /* ================================= HOLDERS ================================ */
-export function HoldersPanel({ tokenId, ticker, wallet }) {
-  const [d, setD] = useState(null);
-  const profiles = useProfiles((d?.holders || []).map((h) => h.address));
+const KIND_LABEL = { curve: "Bonding curve", pool: "Pool", burn: "Burned", covenant: "Contract" };
 
-  useEffect(() => {
-    let dead = false;
-    const load = () =>
-      fetch(`${API_BASE}/tokens/${tokenId}/holders`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((x) => { if (!dead) setD(x); })
-        .catch(() => {});
-    load();
-    // only while the tab is visible; refresh on return
-    const tick = () => { if (!document.hidden) load(); };
-    document.addEventListener("visibilitychange", tick);
-    const iv = setInterval(tick, 25000);
-    return () => { dead = true; clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
-  }, [tokenId]);
+export function HoldersPanel({ tokenId, ticker, wallet }) {
+  const [rows, setRows] = useState(null);
+  usePoll((set) => getHolders(tokenId).then((x) => set(() => setRows(Array.isArray(x) ? x : []))).catch(() => {}), [tokenId], 25000);
+  const wallets = (rows || []).filter((h) => h.kind === "wallet");
+  const profiles = useProfiles(wallets.map((h) => h.address).filter(Boolean));
+  const top10 = wallets.slice(0, 10).reduce((s, h) => s + (h.share || 0), 0) * 100;
 
   return (
     <Panel
       title="Holders"
-      right={
-        d ? (
-          <span style={{ fontSize: 12, color: C.ash, fontFamily: MONO }}>
-            {d.count} · top 10 {(d.top10Pct || 0).toFixed(1)}%
-          </span>
-        ) : null
-      }
+      right={rows ? <span style={{ fontSize: 12, color: C.ash, fontFamily: MONO }}>{wallets.length} · top 10 {top10.toFixed(1)}%</span> : null}
     >
-      {!d ? (
+      {!rows ? (
         <div style={{ color: C.ashDim, fontSize: 13 }}>Loading…</div>
-      ) : !d.holders?.length ? (
-        <div style={{ color: C.ashDim, fontSize: 12.5, lineHeight: 1.5 }}>
-          No attributed holders yet. Balances are built from trades this server executed, so
-          they appear as soon as the first buy settles.
-        </div>
+      ) : !rows.length ? (
+        <div style={{ color: C.ashDim, fontSize: 12.5 }}>No holders yet.</div>
       ) : (
         <div style={{ display: "grid", gap: 8 }}>
-          {d.holders.slice(0, 12).map((h, i) => {
+          {rows.slice(0, 12).map((h, i) => {
             const mine = wallet && h.address === wallet;
             return (
-              <div key={h.address} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div key={h.owner} style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span style={{ fontSize: 11, color: C.ashDim, fontFamily: MONO, width: 16 }}>{i + 1}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <WalletLabel wallet={h.address} profiles={profiles} you={!!mine}
-                    size={12} avatar={false} />
+                  {h.kind === "wallet" && h.address
+                    ? <WalletLabel wallet={h.address} profiles={profiles} you={!!mine} size={12} avatar={false} />
+                    : <span style={{ fontSize: 12, color: h.kind === "burn" ? C.amber : C.jade }}>{KIND_LABEL[h.kind] || h.kind}</span>}
                 </span>
-                <span style={{ fontSize: 12, fontFamily: MONO, color: C.ash }}>
-                  {fmtTokens(h.amount)}
-                </span>
-                <span style={{ fontSize: 12, fontFamily: MONO, color: C.ashDim, width: 46, textAlign: "right" }}>
-                  {h.pct.toFixed(1)}%
-                </span>
+                <span style={{ fontSize: 12, fontFamily: MONO, color: C.ash }}>{fmtTokens(h.amount)}</span>
+                <span style={{ fontSize: 12, fontFamily: MONO, color: C.ashDim, width: 46, textAlign: "right" }}>{((h.share || 0) * 100).toFixed(1)}%</span>
               </div>
             );
           })}
@@ -189,21 +172,7 @@ export function HoldersPanel({ tokenId, ticker, wallet }) {
 /* ============================== TRANSACTIONS ============================== */
 export function TransactionsPanel({ tokenId, ticker }) {
   const [rows, setRows] = useState([]);
-
-  useEffect(() => {
-    let dead = false;
-    const load = () =>
-      fetch(`${API_BASE}/tokens/${tokenId}/trades`)
-        .then((r) => (r.ok ? r.json() : []))
-        .then((x) => { if (!dead && Array.isArray(x)) setRows(x.slice(0, 20)); })
-        .catch(() => {});
-    load();
-    // only while the tab is visible; refresh on return
-    const tick = () => { if (!document.hidden) load(); };
-    document.addEventListener("visibilitychange", tick);
-    const iv = setInterval(tick, 20000);
-    return () => { dead = true; clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
-  }, [tokenId]);
+  usePoll((set) => getTrades(tokenId).then((x) => set(() => setRows((x || []).slice(0, 20)))).catch(() => {}), [tokenId], 20000);
 
   return (
     <Panel title="Recent transactions">
@@ -215,25 +184,16 @@ export function TransactionsPanel({ tokenId, ticker }) {
             const buy = String(r.side || "buy").toLowerCase() === "buy";
             return (
               <a key={r.txid + i} href={EXPLORER_TX + r.txid} target="_blank" rel="noreferrer"
-                style={{
-                  display: "flex", alignItems: "center", gap: 8, textDecoration: "none",
-                  padding: "7px 8px", borderRadius: 8,
-                }}
+                style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", padding: "7px 8px", borderRadius: 8 }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = C.panel2)}
                 onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
-                <span style={{
-                  fontSize: 11, fontWeight: 700, width: 34,
-                  color: buy ? C.jade : "#D4736E",
-                }}>{buy ? "BUY" : "SELL"}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, width: 34, color: buy ? C.jade : "#D4736E" }}>{buy ? "BUY" : "SELL"}</span>
                 <span style={{ flex: 1, fontSize: 12, fontFamily: MONO, color: C.bone }}>
                   {fmtTokens(r.token || 0)} {ticker}
+                  {r.phase === "pool" && <span style={{ marginLeft: 6, fontSize: 10.5, color: C.amber }}>pool</span>}
                 </span>
-                <span style={{ fontSize: 12, fontFamily: MONO, color: C.ash }}>
-                  {fmtKas(r.kas || 0, 2)}
-                </span>
-                <span style={{ fontSize: 11, color: C.ashDim, width: 34, textAlign: "right" }}>
-                  {timeAgo((r.ts || 0) * 1000)}
-                </span>
+                <span style={{ fontSize: 12, fontFamily: MONO, color: C.ash }}>{fmtKas(r.kas || 0, 2)}</span>
+                <span style={{ fontSize: 11, color: C.ashDim, width: 34, textAlign: "right" }}>{timeAgo((r.ts || 0) * 1000)}</span>
               </a>
             );
           })}
