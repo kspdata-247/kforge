@@ -6,17 +6,11 @@ import { useProfiles, WalletLabel } from "../profiles";
 const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
 
 /**
- * Protocol activity in one place: what is locked, what traded, which tokens are moving
- * and which creators have earned.
- *
- * TVL is shown split rather than blended. KAS in a graduated pool is liquidity you can
- * trade against; KAS accumulated on a curve is committed to a token that has not
- * graduated yet. One number covering both would overstate how much is actually
- * tradeable.
+ * Rankings: which tokens are moving and which creators have earned. Protocol-wide
+ * figures (value locked, volume, fees, buybacks, burns) live on the Analytics page.
  */
 export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, onBack }) {
   const [tab, setTab] = useState("tokens");
-  const [stats, setStats] = useState(null);
   const [tokens, setTokens] = useState([]);
   const [creators, setCreators] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -24,9 +18,8 @@ export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, on
 
   const load = useCallback(() => {
     const j = (path) => fetch(`${API}${path}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    Promise.all([j("/stats"), j("/leaderboard/tokens"), j("/leaderboard/creators")])
-      .then(([s, t, c]) => {
-        if (s) setStats(s);
+    Promise.all([j("/leaderboard/tokens"), j("/leaderboard/creators")])
+      .then(([t, c]) => {
         if (t) setTokens(t.tokens || []);
         if (c) setCreators(c.creators || []);
       })
@@ -41,6 +34,8 @@ export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, on
     return () => { clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
   }, [load]);
 
+  const toAnalytics = (e) => { e.preventDefault(); window.location.hash = "#/analytics"; window.scrollTo(0, 0); };
+
   return (
     <div style={{ maxWidth: 1180, margin: "0 auto", padding: "0 24px 80px" }}>
       <button onClick={onBack} style={{
@@ -48,19 +43,11 @@ export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, on
         fontSize: 13.5, padding: "18px 0", display: "block",
       }}>Back</button>
 
-      <h1 style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.03em",
-        color: C.bone, margin: "0 0 22px" }}>Leaderboard</h1>
-
-      <div style={{ display: "grid", gap: 14, marginBottom: 26,
-        gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))" }}>
-        <Stat label="Pool liquidity" value={`${fmtKas(stats?.poolLiquidityKas || 0, 0)} KAS`}
-              sub={fmtUsd(stats?.poolLiquidityKas || 0, kasUsd)} accent />
-        <Stat label="Locked on curves" value={`${fmtKas(stats?.curveLockedKas || 0, 0)} KAS`}
-              sub={fmtUsd(stats?.curveLockedKas || 0, kasUsd)} />
-        <Stat label="Volume 24h" value={`${fmtKas(stats?.volume24hKas || 0, 0)} KAS`}
-              sub={`${stats?.trades24h || 0} trades`} />
-        <Stat label="Tokens" value={String(stats?.tokens ?? 0)}
-              sub={`${stats?.graduated ?? 0} graduated`} />
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 12, margin: "0 0 22px" }}>
+        <h1 style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.03em", color: C.bone, margin: 0 }}>Leaderboard</h1>
+        <a href="#/analytics" onClick={toAnalytics} style={{ fontSize: 13.5, color: C.jade, textDecoration: "none" }}>
+          Protocol stats are on the Analytics page →
+        </a>
       </div>
 
       <div style={{ display: "flex", gap: 3, background: C.base, borderRadius: 9,
@@ -75,7 +62,7 @@ export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, on
         ))}
       </div>
 
-      {loading && !stats ? (
+      {loading ? (
         <Box>Loading…</Box>
       ) : tab === "tokens" ? (
         tokens.length === 0 ? <Box>No tokens yet.</Box> : (
@@ -92,8 +79,8 @@ export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, on
                 </span>
                 <PhasePill phase={t.phase} sold={t.sold} curveSupply={t.curveSupply} />
                 <span style={{ flex: 1 }} />
-                <Cell label="24h" value={`${fmtKas(t.volume24hKas, 0)} KAS`} accent={t.volume24hKas > 0} />
-                <Cell label="Liquidity" value={`${fmtKas(t.liquidityKas, 0)} KAS`} />
+                <Cell label="24h" value={`${fmtKas(t.volume24hKas, 0)} KAS`} sub={fmtUsd(t.volume24hKas || 0, kasUsd)} accent={t.volume24hKas > 0} />
+                <Cell label="Liquidity" value={`${fmtKas(t.liquidityKas, 0)} KAS`} sub={fmtUsd(t.liquidityKas || 0, kasUsd)} />
                 <Cell label="Holders" value={String(t.holders)} />
               </button>
             ))}
@@ -110,8 +97,8 @@ export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, on
               </span>
               <Cell label="Launched" value={`${c.tokensLaunched}`}
                     sub={`${c.tokensGraduated} graduated`} />
-              <Cell label="Volume" value={`${fmtKas(c.volumeKas, 0)} KAS`} />
-              <Cell label="Fees earned" value={`${fmtKas(c.feesEarnedKas, 2)} KAS`} accent />
+              <Cell label="Volume" value={`${fmtKas(c.volumeKas, 0)} KAS`} sub={fmtUsd(c.volumeKas || 0, kasUsd)} />
+              <Cell label="Fees earned" value={`${fmtKas(c.feesEarnedKas, 2)} KAS`} sub={fmtUsd(c.feesEarnedKas || 0, kasUsd)} accent />
             </button>
           ))}
         </div>
@@ -119,9 +106,8 @@ export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, on
 
       <p style={{ fontSize: 12.5, color: C.ashDim, marginTop: 14,
         lineHeight: 1.55, maxWidth: "76ch" }}>
-        Creator fees count pool trades only: a purchase on a bonding curve pays its fee
-        into the curve rather than to the creator. Figures come from trades this server
-        recorded.
+        Rankings cover the pre-v6 testnet tokens. For those, creator fees count pool trades only: a purchase on a
+        bonding curve paid its fee into the curve rather than to the creator. Figures come from trades this server recorded.
       </p>
     </div>
   );
@@ -138,19 +124,6 @@ function Rank({ n }) {
   return (
     <span style={{ minWidth: 24, fontSize: 13, fontFamily: MONO,
       color: n <= 3 ? C.amber : C.ashDim }}>{n}</span>
-  );
-}
-
-function Stat({ label, value, sub, accent }) {
-  return (
-    <div style={{ background: C.panel, border: `1px solid ${C.line}`,
-      borderRadius: 14, padding: "15px 17px" }}>
-      <div style={{ fontSize: 11, color: C.ash, letterSpacing: "0.04em",
-        textTransform: "uppercase", marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 19, fontWeight: 700, fontFamily: MONO,
-        color: accent ? C.jade : C.bone, letterSpacing: "-0.02em" }}>{value}</div>
-      {sub && <div style={{ fontSize: 11.5, color: C.ashDim, marginTop: 3 }}>{sub}</div>}
-    </div>
   );
 }
 
