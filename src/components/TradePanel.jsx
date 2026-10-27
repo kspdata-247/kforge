@@ -297,6 +297,9 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
                   <Row k="You receive" v={`${fmtKas(quote.youReceive)} KAS`} accent />
                 </>
               )}
+              <div style={{ fontSize: 11.5, color: C.ashDim, lineHeight: 1.5, marginTop: 2 }}>
+                Of the 1% fee: 40% goes to the token's creator, 50% to the protocol, and 10% buys back and burns this token.
+              </div>
             </div>
           ) : null}
 

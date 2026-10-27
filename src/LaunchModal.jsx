@@ -231,8 +231,10 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
           <Row k="Forge cost" v="free · you pay the network fee" dim />
           <Row k="Supply" v="1B fixed · 650M curve / 350M pool" dim />
           <Row k="Graduation" v="at 650M sold, ~100,000 KAS raised" dim />
-          <Row k="Trading fee" v="1% on the curve and in the pool" dim />
-          <Row k="Fee split" v="40% you · 50% protocol · 10% buyback" dim />
+          <Row k="Trading fee" v="1% of every trade, on the curve and in the pool" dim />
+          <Row k="  ↳ to you" v="40%" dim />
+          <Row k="  ↳ to the protocol" v="50%" dim />
+          <Row k="  ↳ buyback" v="10%, buys your token from its pool and burns it" dim />
           <Row k="Burned" v="1 in 100 tokens bought on the curve" dim />
         </div>
 
