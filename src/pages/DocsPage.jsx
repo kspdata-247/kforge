@@ -59,6 +59,26 @@ const KASWARE = [
   "console.log(r.txid);",
 ].join("\n");
 
+const KASPIRE = [
+  "const API = '" + API + "';",
+  "const post = (path, body) => fetch(API + path, { method: 'POST',",
+  "  headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());",
+  "const kaspire = window.kaspire;",
+  "",
+  "// 1. prepare: exactly as with Kasware",
+  "const [me] = await kaspire.request({ method: 'getAccounts' });",
+  "const p = await post('/v6/buy/direct/prepare', { token: TOKEN_ID, qty: 3, buyer: me });",
+  "",
+  "// 2. sign: Kaspire takes the same transaction and options through request()",
+  "const signed = await kaspire.request({ method: 'signPskt', params: { txJsonString: p.txJson,",
+  "  options: { signInputs: [{ index: p.inputIndex, sighashType: 1 }] } } });",
+  "",
+  "// 3. submit: the wallet's signed transaction goes back as returned",
+  "const r = await post('/v6/buy/direct/submit', { sighash: p.sighash,",
+  "  signedTxJson: typeof signed === 'string' ? signed : JSON.stringify(signed) });",
+  "console.log(r.txid);",
+].join("\n");
+
 export default function DocsPage() {
   const jump = (id) => (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   return (
@@ -168,8 +188,12 @@ export default function DocsPage() {
       </Section>
 
       <Section id="example" title="Wallet example">
-        <P>A complete curve buy with Kasware, in a browser where the wallet is connected:</P>
+        <P>KForge works with Kasware and Kaspire. Both sign the same prepared transaction; only the call differs. A complete curve buy, in a browser where the wallet is connected:</P>
+        <P><strong>With Kasware</strong></P>
         <Code>{KASWARE}</Code>
+        <P><strong>With Kaspire</strong></P>
+        <Code>{KASPIRE}</Code>
+        <P>For any wallet: the API sends the transaction with every signature slot empty, so pass it to the wallet as given. Sign only the input or inputs listed in the prepare response, with SIGHASH_ALL, and send the wallet's signed transaction back as returned (stringified if the wallet hands you an object). The server rebuilds the transaction itself and checks every signature against the user's key before broadcasting, so nothing in the returned copy other than the signatures is trusted.</P>
         <P>Sells, pool swaps and merges work the same way with their own prepare and submit endpoints. Lock the button
           while a signature is pending: wallets refuse a second request until the first is resolved.</P>
       </Section>
