@@ -141,7 +141,7 @@ export default function AnalyticsPage({ kasUsd }) {
         </div>
       ) : (
         <>
-          <div style={{ fontSize: 12.5, color: C.amber, marginBottom: 10 }}>Testnet (pre-v6 tokens). Full analytics start with the first v6 launch.</div>
+          <div style={{ fontSize: 12.5, color: C.amber, marginBottom: 10 }}>Showing testnet totals so far. Full analytics appear as new tokens launch.</div>
           <div style={grid(190)}>
             <Card label="Pool liquidity" accent><Kas v={legacy.poolLiquidityKas} usd={usd} big /></Card>
             <Card label="Locked in curves"><Kas v={legacy.curveLockedKas} usd={usd} big /></Card>
@@ -213,7 +213,7 @@ export default function AnalyticsPage({ kasUsd }) {
         </div>
         <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 12, overflowX: "auto" }}>
           {rows.length === 0 ? (
-            <div style={{ padding: 22, color: C.ashDim, fontSize: 13 }}>No v6 tokens yet.</div>
+            <div style={{ padding: 22, color: C.ashDim, fontSize: 13 }}>No tokens yet.</div>
           ) : rows.map((t, i) => (
             <div key={t.token} onClick={() => openToken(t.token)} style={{ display: "grid", gridTemplateColumns: "28px 1.6fr 1fr 1fr 1fr .8fr", gap: 12, alignItems: "center",
               padding: "11px 16px", borderTop: i ? `1px solid ${C.line}` : "none", cursor: "pointer", minWidth: 640 }}>

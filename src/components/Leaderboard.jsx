@@ -106,7 +106,7 @@ export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, on
 
       <p style={{ fontSize: 12.5, color: C.ashDim, marginTop: 14,
         lineHeight: 1.55, maxWidth: "76ch" }}>
-        Rankings cover the pre-v6 testnet tokens. For those, creator fees count pool trades only: a purchase on a
+        Rankings cover the tokens launched on testnet so far. For these, creator fees counted pool trades only: a purchase on a
         bonding curve paid its fee into the curve rather than to the creator. Figures come from trades this server recorded.
       </p>
     </div>

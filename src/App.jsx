@@ -234,6 +234,11 @@ export default function App() {
               color: view === "leaderboard" ? C.jade : C.ash,
               padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
             }}>Leaderboard</button>
+            <button onClick={() => { setView("analytics"); window.scrollTo(0, 0); }} style={{
+              background: "none", border: "none",
+              color: view === "analytics" ? C.jade : C.ash,
+              padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
+            }}>Analytics</button>
             {wallet && (
               <button onClick={() => setView("portfolio")} style={{
                 background: "none", border: "none",
