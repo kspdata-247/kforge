@@ -8,7 +8,8 @@ import TradePanel from "./TradePanel";
 import CompetitionPanel from "./CompetitionPanel";
 import ReferralPanel from "./ReferralPanel";
 import { StatsPanel, HoldersPanel, TransactionsPanel } from "./SidePanels";
-import { getTrades, flStatus, flDeposit } from "../api";
+import { getTrades } from "../api";
+import CompetitionBanner from "./CompetitionBanner";
 import Chart from "../Chart.jsx";
 
 export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, onRefresh, onOpenCreator }) {
@@ -20,25 +21,6 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
   const [nonce, setNonce] = useState(0);
   const graduated = t.phase === "Graduated";
   const p = progress(t);
-
-  // Fair launch state
-  const hasFairLaunch = !!t.fairLaunchWindowStart;
-  const now = Date.now();
-  const flPending = hasFairLaunch && now < t.fairLaunchWindowStart;
-  const flOpen = hasFairLaunch && now >= t.fairLaunchWindowStart && now < t.fairLaunchWindowEnd;
-  const flClosed = hasFairLaunch && now >= t.fairLaunchWindowEnd && !t.fairLaunchDistributed;
-  const flActive = flPending || flOpen || flClosed;
-  const [flData, setFlData] = useState(null);
-  const [flDepositing, setFlDepositing] = useState(false);
-  const [flDepositStatus, setFlDepositStatus] = useState("");
-
-  useEffect(() => {
-    if (!hasFairLaunch) return;
-    const load = () => flStatus(t.rungCovId).then(setFlData).catch(() => {});
-    load();
-    const iv = setInterval(load, 15000);
-    return () => clearInterval(iv);
-  }, [t.rungCovId, hasFairLaunch]);
 
   useEffect(() => {
     let dead = false;
@@ -115,6 +97,8 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
         </div>
       </div>
 
+      <CompetitionBanner t={t} />
+
       {/* ---------------------------- main grid ---------------------------- */}
       <div className="kf-detail-grid" style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 16, alignItems: "start" }}>
         <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
@@ -177,8 +161,7 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
                 <Stat label="Total supply" value={fmtTokens(TOTAL_SUPPLY)} sub="fixed, mint authority dead" />
                 {t.burned > 0 && <Stat label="Burned" value={fmtTokens(t.burned)} sub="1% of every buy" />}
                 {graduated && <Stat label="Pool liquidity" value={`${fmtKas(t.poolKas, 0)} KAS`} sub={`+ ${fmtTokens(t.poolTok)} ${t.ticker}`} />}
-                <Stat label="Curve fee" value="1%" sub="protocol, on buy and sell" />
-                {graduated && <Stat label="Pool fee" value="1%" sub="50% protocol / 50% creator" />}
+                <Stat label="Trading fee" value="1%" sub="40% creator · 50% protocol · 10% buyback" />
               </div>
             ) : (
               <TradesTable trades={trades} ticker={t.ticker} />
@@ -189,10 +172,10 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
           <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: 18 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: C.bone, marginBottom: 14 }}>On-chain</div>
             <div style={{ display: "grid", gap: 9 }}>
-              <Row k="Rung covenant" v={<CopyButton text={t.rungCovId} label={shortHash(t.rungCovId)} />} />
+              <Row k="Curve" v={<CopyButton text={t.rungCovId} label={shortHash(t.rungCovId)} />} />
               {t.tokenCovId && <Row k="Token covenant" v={<CopyButton text={t.tokenCovId} label={shortHash(t.tokenCovId)} />} />}
-              <Row k="Standard" v="KCC20" />
-              <Row k="Network" v="Kaspa testnet-10" />
+              <Row k="Standard" v="KCC-20" />
+              <Row k="Network" v={import.meta.env.VITE_NETWORK === "mainnet" ? "Kaspa mainnet" : "Kaspa testnet-10"} />
               {t.creatorWallet && (
                 <Row k="Creator" v={
                   <a href={EXPLORER_ADDR + t.creatorWallet} target="_blank" rel="noreferrer"
