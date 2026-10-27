@@ -67,9 +67,11 @@ export default function Footer({ onNav, onLaunch }) {
         </div>
         <div style={{ borderTop: `1px solid ${C.line}`, marginTop: 32, paddingTop: 18, display: "flex",
           flexWrap: "wrap", justifyContent: "space-between", gap: 12 }}>
-          <p style={{ fontSize: 12, color: C.ashDim, lineHeight: 1.6, margin: 0, maxWidth: 760 }}>
-            Transactions are signed in your own wallet and are irreversible once accepted. Tokens can be
-            volatile or lose all value. KForge provides no custody, warranty, or financial advice.
+          <p style={{ fontSize: 12, color: C.ashDim, lineHeight: 1.6, margin: 0, maxWidth: 820 }}>
+            You sign every transaction in your own wallet, and once the Kaspa network accepts it, it cannot be reversed.
+            Tokens are created by users, not by KForge: prices can swing sharply and a token can lose all of its value.
+            KForge never holds your funds or keys, and offers no warranty or financial advice. Only trade what you can
+            afford to lose, and make sure using KForge is lawful where you are.
           </p>
           <span style={{ fontSize: 12, color: C.ashDim }}>© {new Date().getFullYear()} KForge</span>
         </div>
