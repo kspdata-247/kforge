@@ -68,7 +68,6 @@ export default function PrivacyPage({ onNav }) {
         <P>Some parts of KForge are provided by others, who receive your IP address and request details when your browser
           or our servers contact them:</P>
         <UL>
-          <li><B>Vercel</B> hosts the website and app.</li>
           <li><B>Google Fonts</B> serves the typefaces the app uses.</li>
           <li><B>CoinGecko</B> provides the KAS to US dollar rate shown in the app.</li>
           <li><B>Your wallet</B>, such as Kasware, is software you install and is governed by its own policy. KForge only

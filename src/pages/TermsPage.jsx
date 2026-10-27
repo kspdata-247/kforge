@@ -20,7 +20,7 @@ function S({ n, id, title, children }) {
 }
 
 const TITLES = ["Eligibility", "What KForge is", "Your wallet", "Creating tokens", "Trading and deposits", "Fees",
-  "Promotional features", "The $KFORGE presale", "Testnet", "What you must not do", "Content and intellectual property",
+  "Promotional features", "Testnet", "What you must not do", "Content and intellectual property",
   "Our discretion over the interface", "Privacy and public data", "Disclaimers", "Limitation of liability", "Indemnity",
   "Changes", "Governing law and disputes", "Contact"];
 
@@ -31,7 +31,7 @@ export default function TermsPage({ onNav }) {
   return (
     <PageShell kicker="Legal" title="Terms of Use" lede={`Last updated ${UPDATED}`}>
       <P>These terms are an agreement between you and KForge ("we", "us"). They apply when you use the KForge website at
-        kforge.xyz, the KForge app, its API, or take part in the $KFORGE presale (together, "KForge"). If you do not
+        kforge.xyz, the KForge app or its API (together, "KForge"). If you do not
         agree with them, do not use KForge.</P>
       <div style={{ marginTop: 20, padding: "16px 18px", border: `1px solid ${C.amberDim}`, background: "rgba(58,42,18,.35)", borderRadius: 12 }}>
         <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: ".08em", color: C.amber }}>RISK WARNING</div>
@@ -119,46 +119,13 @@ export default function TermsPage({ onNav }) {
           delayed or incomplete. A ranking is not a recommendation.</P>
       </S>
 
-      <S n="8" id="t8" title="The $KFORGE presale">
-        <P>This section applies if you contribute to the $KFORGE presale at kforge.xyz/sale.html.</P>
-        <P><B>Contributions are custodial.</B> Unlike trading on KForge, presale contributions are sent to wallets
-          controlled by us. By contributing, you transfer those KAS to us in exchange for a $KFORGE allocation on these terms.</P>
-        <P><B>KAS only.</B> Contributions are accepted only in KAS on Kaspa mainnet, and only when sent through the presale
-          page from the wallet you connect. Amounts shown in US dollars are for reference, at a rate taken when you request
-          a payment address.</P>
-        <P><B>Price and limits.</B> The price, and the minimum per contribution and maximum per wallet, are those shown on
-          the presale page when you request a payment address. Limits are applied to what actually arrives, valued at that
-          rate. A payment below the minimum or taking a wallet over the maximum receives no allocation and is refunded.</P>
-        <P><B>First come, first served.</B> Allocations are made in the order payments are accepted on the Kaspa network
-          until the presale allocation is used up. If only part of it remains when your payment arrives, you receive what
-          remains and the rest of your payment is refunded.</P>
-        <P><B>Refunds</B> under this section are sent in KAS to the wallet the payment came from, less network fees, within
-          30 days of the presale closing. Payments sent to a presale address without using the presale page, or from an
-          exchange or any wallet you do not control, may not be recoverable, and we are not responsible for them.</P>
-        <P><B>Delivery.</B> $KFORGE does not exist yet. It will be issued on Kaspa mainnet once the KCC20 token standard is
-          finalised, and allocations will then be delivered to the wallet each contribution was paid from. Presale
-          allocations are subject to the published schedule: 10% at launch and the remainder over 12 months.</P>
-        <P><B>If $KFORGE is not issued</B>, for example because the KCC20 standard is not finalised, we will announce it on
-          kforge.xyz and X, and refund every contribution in the same amount of KAS that was contributed, less network fees,
-          to the wallet it was paid from, within 90 days of that announcement.</P>
-        <P><B>What you get.</B> A $KFORGE allocation is a right to receive $KFORGE tokens on these terms and nothing else.
-          It is not a share, debt, or a right to profits, revenue, dividends or voting in any company. Descriptions of
-          $KFORGE's intended uses describe plans, which may change, and are not promises of any return or value.</P>
-        <P><B>Allocations may also be made privately</B> ("OTC") at our discretion. They draw on the same presale allocation
-          and appear on the public ledger like any other.</P>
-        <P><B>The public ledger</B> shows each allocation's wallet address, amount and time. By contributing, you agree to
-          your address and allocation being shown publicly.</P>
-        <P>We may pause, extend or end the presale early, or refuse a contribution, for example for security reasons or to
-          comply with law. A refused contribution is refunded.</P>
-      </S>
-
-      <S n="9" id="t9" title="Testnet">
+      <S n="8" id="t8" title="Testnet">
         <P>KForge currently runs on Kaspa testnet-10. Testnet tokens and testnet KAS have no value. We may reset testnet at
           any time, which can make existing testnet tokens untradeable or remove them from the app, and they will not carry
           over to mainnet.</P>
       </S>
 
-      <S n="10" id="t10" title="What you must not do">
+      <S n="9" id="t9" title="What you must not do">
         <P>You must not use KForge to:</P>
         <UL>
           <li>manipulate prices, including wash trading, spoofing, or coordinated pump-and-dump schemes;</li>
@@ -171,32 +138,32 @@ export default function TermsPage({ onNav }) {
         </UL>
       </S>
 
-      <S n="11" id="t11" title="Content and intellectual property">
+      <S n="10" id="t10" title="Content and intellectual property">
         <P>You keep ownership of material you upload, and give us a worldwide, royalty-free licence to store, display and
           distribute it as needed to run KForge. The KForge name, logo, site and software are ours; these terms give you
           permission to use them only to use KForge.</P>
       </S>
 
-      <S n="12" id="t12" title="Our discretion over the interface">
+      <S n="11" id="t11" title="Our discretion over the interface">
         <P>We can change, suspend or discontinue any part of the KForge site or app, hide tokens or content from it, and
           restrict anyone's access to it, at any time and without giving reasons. Because tokens and pools are covenants on
           Kaspa, hiding a token from our interface does not change it on the network, and we cannot freeze, alter or seize it.</P>
       </S>
 
-      <S n="13" id="t13" title="Privacy and public data">
+      <S n="12" id="t12" title="Privacy and public data">
         <P>Everything you do on Kaspa is public: wallet addresses, amounts and transactions can be seen by anyone,
           permanently. KForge displays such data. How we handle the limited data our own systems keep is described in
           the <A view="privacy">Privacy Policy</A>.</P>
       </S>
 
-      <S n="14" id="t14" title="Disclaimers">
+      <S n="13" id="t13" title="Disclaimers">
         <P>KForge is provided "as is" and "as available", without warranties of any kind, express or implied, including of
           merchantability, fitness for a particular purpose, accuracy, or uninterrupted and error-free operation. Software,
           including the covenants, may contain flaws, and testing cannot rule them out. Kaspa, wallets, price feeds and other
           services KForge relies on are run by others, and we are not responsible for them.</P>
       </S>
 
-      <S n="15" id="t15" title="Limitation of liability">
+      <S n="14" id="t14" title="Limitation of liability">
         <P>To the fullest extent the law allows, we are not liable for any indirect, incidental, special or consequential
           loss, or for lost profits, revenue, data or opportunity, arising from your use of KForge. We are not liable for
           losses caused by tokens or their creators, other users, market movements, network failures, or your own wallet or
@@ -204,25 +171,24 @@ export default function TermsPage({ onNav }) {
           with the transaction giving rise to it. Nothing in these terms limits liability that cannot be limited by law.</P>
       </S>
 
-      <S n="16" id="t16" title="Indemnity">
+      <S n="15" id="t15" title="Indemnity">
         <P>You agree to compensate us for claims, losses and reasonable costs, including legal fees, arising from your breach
           of these terms, your breach of any law or anyone's rights, or tokens and content you create.</P>
       </S>
 
-      <S n="17" id="t17" title="Changes">
+      <S n="16" id="t16" title="Changes">
         <P>We may update these terms. The date at the top shows the latest version, and material changes will also be
-          announced on X. Continuing to use KForge after an update means you accept it. Changes do not alter the terms of a
-          presale contribution already made.</P>
+          announced on X. Continuing to use KForge after an update means you accept it.</P>
       </S>
 
-      <S n="18" id="t18" title="Governing law and disputes">
+      <S n="17" id="t17" title="Governing law and disputes">
         <P>These terms are governed by the laws of the Republic of Seychelles. Before starting any formal claim, you agree to
           contact us and try to resolve the matter informally for at least 30 days. Disputes that are not resolved will be
           decided by the courts of the Republic of Seychelles, unless the law where you live gives you a right to bring a
           claim elsewhere.</P>
       </S>
 
-      <S n="19" id="t19" title="Contact">
+      <S n="18" id="t18" title="Contact">
         <P>Questions and notices: <a href="mailto:info@kforge.xyz" style={{ color: C.jade, textDecoration: "none" }}>info@kforge.xyz</a>,
           or <a href="https://x.com/KForge_xyz" target="_blank" rel="noreferrer" style={{ color: C.jade, textDecoration: "none" }}>@KForge_xyz on X</a>.
           Official announcements are made only through that account and kforge.xyz.</P>
