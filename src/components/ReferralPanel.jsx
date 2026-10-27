@@ -35,7 +35,7 @@ export default function ReferralPanel({ t, wallet }) {
   const isCreator = wallet && t.creatorWallet && wallet === t.creatorWallet;
 
   const load = useCallback(() => {
-    fetch(`${API}/referrers/${t.rungCovId}`)
+    fetch(`${API}/v6/referrers/${t.rungCovId}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setData(d))
       .catch(() => {});
@@ -53,11 +53,11 @@ export default function ReferralPanel({ t, wallet }) {
     setBusy(referrer); setErr("");
     try {
       const signature = await signMessage(paidMessage(t.rungCovId, referrer));
-      const r = await fetch(`${API}/referrers/paid`, {
+      const r = await fetch(`${API}/v6/referrers/paid`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tokenId: t.rungCovId, wallet, referrer, signature }),
       });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!r.ok) throw new Error((await r.text()) || `HTTP ${r.status}`);
       load();
     } catch (e) { setErr(String(e.message || e)); }
     finally { setBusy(""); }
@@ -202,17 +202,12 @@ function SetupForm({ t, wallet, current, currentRate, onDone, onCancel }) {
     try {
       const msg = refMessage(t.rungCovId, r0, clean.map((x) => x.wallet));
       const signature = await signMessage(msg);
-      const r = await fetch(`${API}/referrers`, {
+      const r = await fetch(`${API}/v6/referrers`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tokenId: t.rungCovId, wallet, referrers: clean,
                                ratePct: r0, signature }),
       });
-      if (!r.ok) {
-        throw new Error(
-          r.status === 403 ? "Only the token's creator can do this" :
-          r.status === 401 ? "Signature did not verify" :
-          r.status === 400 ? "Check the addresses" : `HTTP ${r.status}`);
-      }
+      if (!r.ok) throw new Error((await r.text()) || `HTTP ${r.status}`);
       onDone();
     } catch (e) { setErr(String(e.message || e)); }
     finally { setBusy(false); }
@@ -236,7 +231,7 @@ function SetupForm({ t, wallet, current, currentRate, onDone, onCancel }) {
             <div key={i} style={{ display: "flex", gap: 7, alignItems: "center",
               flexWrap: "wrap" }}>
               <input value={row.wallet} onChange={(e) => setRow(i, { wallet: e.target.value })}
-                placeholder="kaspatest:…" style={{ ...inp, flex: 2, minWidth: 200 }} />
+                placeholder={(import.meta.env.VITE_NETWORK === "mainnet" ? "kaspa" : "kaspatest") + ":…"} style={{ ...inp, flex: 2, minWidth: 200 }} />
               <input value={row.label} onChange={(e) => setRow(i, { label: e.target.value })}
                 maxLength={40} placeholder="who is this?"
                 style={{ ...inp, flex: 1, minWidth: 120 }} />
@@ -257,7 +252,7 @@ function SetupForm({ t, wallet, current, currentRate, onDone, onCancel }) {
 
       <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
         <button onClick={submit} disabled={busy} style={{
-          background: C.jade, color: "#04120D", border: "none", borderRadius: 9,
+          background: `linear-gradient(180deg,${C.jadeLight},${C.jadeDeep})`, color: C.base, border: "none", borderRadius: 9,
           padding: "10px 18px", fontSize: 13.5, fontWeight: 700,
           cursor: busy ? "default" : "pointer", opacity: busy ? 0.6 : 1,
         }}>{busy ? "Signing…" : "Sign and save"}</button>

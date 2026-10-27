@@ -6,6 +6,7 @@ import {
 } from "../ui";
 import { Row, StatusBanner } from "./Bits";
 import { v6Post, getHoldings } from "../api";
+import { refFor } from "../referral";
 
 /* Trades are prepared by the API, signed in the user's wallet and submitted back. The
    wallet's signature (SIGHASH_ALL) covers every output, and the API checks it against the
@@ -82,7 +83,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     const indexes = p.inputIndexes || [p.inputIndex];
     const signedTx = await walletSign(p.txJson, indexes);
     setStatus({ kind: "pending", message: "Submitting…" });
-    const body = p.id ? { id: p.id, signedTxJson: signedTx } : { sighash: p.sighash, signedTxJson: signedTx };
+    const body = p.id ? { id: p.id, signedTxJson: signedTx, ref: refFor(token) } : { sighash: p.sighash, signedTxJson: signedTx, ref: refFor(token) };
     return { p, r: await v6Post(submit, body) };
   }
 

@@ -20,7 +20,7 @@ export default function PromotingSection({ wallet, kasUsd = 0, onOpenToken }) {
 
   const load = useCallback(() => {
     if (!wallet) return;
-    fetch(`${API}/promoting/${encodeURIComponent(wallet)}`)
+    fetch(`${API}/v6/promoting/${encodeURIComponent(wallet)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setData(d))
       .catch(() => {});
