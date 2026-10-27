@@ -3,6 +3,7 @@ import { C, MONO, fmtTokens, fmtKas, fmtUsd, fmtPricePerToken, spotPricePerToken
 import { API_BASE, getWalletHoldings, v6Post } from "../api";
 import { TokenAvatar, Spinner, PhasePill } from "./Bits";
 import ProfileEditor from "./ProfileEditor";
+import { signTransaction } from "../wallet.js";
 import PromotingSection from "./PromotingSection";
 
 /* ============================================================================
@@ -11,11 +12,8 @@ import PromotingSection from "./PromotingSection";
    lets one sale use all of it.
 ============================================================================ */
 
-async function walletSign(txJson, indexes) {
-  if (!window.kasware?.signPskt) throw new Error("Your wallet cannot sign this transaction. Kasware can.");
-  const signed = await window.kasware.signPskt({ txJsonString: txJson, options: { signInputs: indexes.map((i) => ({ index: i, sighashType: 1 })) } });
-  return typeof signed === "string" ? signed : JSON.stringify(signed);
-}
+// the connected wallet (KasWare or Kaspire) signs; see wallet.js
+const walletSign = (txJson, indexes) => signTransaction(txJson, indexes);
 
 export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, tokens = [], onOpenCreator }) {
   const [holdings, setHoldings] = useState(null);

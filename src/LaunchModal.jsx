@@ -1,3 +1,4 @@
+import { signTransaction, canSignTransactions } from "./wallet.js";
 import React, { useState, useRef } from "react";
 
 /* KForge launch modal — token image (uploaded to the KForge API) + optional socials.
@@ -113,7 +114,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
   async function launch() {
     if (!apiBase) { setStatus("API not configured"); return; }
     if (!wallet) { onConnect && onConnect(); return; }
-    if (!window.kasware?.signPskt) { setErrorMsg("Launching needs a wallet that signs transactions, such as Kasware."); return; }
+    if (!canSignTransactions()) { setErrorMsg("Your wallet can't sign this transaction. Connect KasWare or Kaspire."); return; }
     setBusy(true);
     setErrorMsg("");
     const post = async (path, body) => {
@@ -123,10 +124,7 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
       if (!r.ok) throw new Error((j && j.error) || text || `${path} ${r.status}`);
       return j;
     };
-    const sign = async (txJson, indexes) => {
-      const signed = await window.kasware.signPskt({ txJsonString: txJson, options: { signInputs: indexes.map((i) => ({ index: i, sighashType: 1 })) } });
-      return typeof signed === "string" ? signed : JSON.stringify(signed);
-    };
+    const sign = (txJson, indexes) => signTransaction(txJson, indexes);
     try {
       setStatus("Preparing your launch…");
       const p = await post("/v6/launch/prepare", {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { sendKaspa } from "../wallet.js";
+import { sendKaspa, signTransaction, canSignTransactions } from "../wallet.js";
 import {
   C, MONO, SOMPI, TOKENS_PER_STEP, fmtTokens, fmtKas,
   toTokens, toSteps, quoteBuy, quoteSell, quoteSwap, quoteSwapSell, fmtPricePerToken,
@@ -15,13 +15,9 @@ import { refFor } from "../referral";
 
 const DEPOSIT_KEY = "kforge_v6_deposit";
 
-function canSign() { return typeof window !== "undefined" && !!window.kasware?.signPskt; }
-
-async function walletSign(txJson, indexes) {
-  if (!canSign()) throw new Error("Your wallet cannot sign this transaction. Kasware can.");
-  const signed = await window.kasware.signPskt({ txJsonString: txJson, options: { signInputs: indexes.map((i) => ({ index: i, sighashType: 1 })) } });
-  return typeof signed === "string" ? signed : JSON.stringify(signed);
-}
+// the connected wallet (KasWare or Kaspire) signs; see wallet.js
+const canSign = () => canSignTransactions();
+const walletSign = (txJson, indexes) => signTransaction(txJson, indexes);
 
 function errText(e) {
   const m = String(e?.message || e?.error || e);

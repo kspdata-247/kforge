@@ -11,12 +11,6 @@ function getProvider(name) {
   return null;
 }
 
-function providerName(p) {
-  if (!p) return null;
-  if (p === window.kaspire) return "kaspire";
-  return "kasware";
-}
-
 export function availableWallets() {
   const w = [];
   if (window.kasware) w.push({ id: "kasware", name: "KasWare", icon: "https://raw.githubusercontent.com/kasware-wallet/extension/main/public/images/logo.png", url: "https://www.kasware.xyz/" });
@@ -101,32 +95,32 @@ export async function signMessage(msg) {
   return p.signMessage(msg);
 }
 
-// Sign ONE input of a rusty-kaspa Safe-JSON transaction with the wallet key, SIGHASH_ALL,
-// and return the raw 65-byte signature (64-byte Schnorr + hashtype byte) as hex.
-// The wallet computes the sighash from the real transaction, so the signature is over
-// exactly what the node verifies. signMessage cannot do this: it hashes the text with a
-// message prefix first, which yields a valid signature over a DIFFERENT hash.
-// KasWare only for now: Kaspire's covenant signing is limited to the KCC-20 reference
-// transfer and cannot sign a KForge ownership-proof input.
-export async function signInputSafeJson(txJsonString, index) {
+/** Whether the connected wallet can sign inputs of a transaction KForge prepared. */
+export function canSignTransactions() {
+  const pid = localStorage.getItem(WALLET_KEY);
+  const p = getProvider(pid);
+  if (!p) return false;
+  return pid === "kaspire" ? typeof p.request === "function" : typeof p.signPskt === "function";
+}
+
+/**
+ * Sign the given inputs of a KForge-prepared transaction (rusty-kaspa Safe JSON) with the
+ * connected wallet, SIGHASH_ALL, and return the signed transaction as JSON text.
+ *
+ * The API sends the transaction with every signature slot empty; the wallet computes the
+ * sighash from the real transaction and its inputs, so the signature is over exactly what the
+ * node verifies. The API then rebuilds the transaction itself and checks each signature against
+ * the user's key before broadcasting. KasWare and Kaspire both support this (`signPskt`).
+ */
+export async function signTransaction(txJsonString, inputIndexes) {
   const pid = localStorage.getItem(WALLET_KEY);
   const p = getProvider(pid);
   if (!p) throw new Error("No wallet connected");
-  if (pid === "kaspire") {
-    throw new Error("This step needs KasWare: Kaspire cannot yet sign KForge ownership proofs. Buying works in Kaspire; merging and selling need KasWare for now.");
-  }
-  // DIAG: keep both sides so the console can diff what we sent vs what the wallet signed
-  window.__kf_lastSent = txJsonString;
-  window.__kf_lastIndex = index;
-  const signed = await p.signPskt({ txJsonString, options: { signInputs: [{ index, sighashType: 1 }] } });
-  window.__kf_lastSigned = signed;
-  const obj = typeof signed === "string" ? JSON.parse(signed) : signed;
-  const ss = obj?.inputs?.[index]?.signatureScript ?? obj?.transaction?.inputs?.[index]?.signatureScript;
-  // expected: one push of 65 bytes -> "41" + 130 hex chars
-  if (typeof ss !== "string" || !ss.startsWith("41") || ss.length !== 132) {
-    throw new Error("The wallet returned an unexpected signature format, so nothing was submitted.");
-  }
-  return ss.slice(2);
+  const options = { signInputs: inputIndexes.map((index) => ({ index, sighashType: 1 })) };
+  const signed = pid === "kaspire"
+    ? await p.request({ method: "signPskt", params: { txJsonString, options } })
+    : await p.signPskt({ txJsonString, options });
+  return typeof signed === "string" ? signed : JSON.stringify(signed);
 }
 
 export function disconnectWallet() {
