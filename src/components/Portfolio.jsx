@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { C, MONO, fmtTokens, fmtKas, fmtUsd, fmtPricePerToken, spotPricePerToken } from "../ui";
+import { C, MONO, fmtTokens, fmtKas, fmtUsd, fmtPricePerToken, spotPricePerToken, EXPLORER_TX, timeAgo } from "../ui";
 import { API_BASE, getWalletHoldings, v6Post } from "../api";
 import { TokenAvatar, Spinner, PhasePill } from "./Bits";
 import ProfileEditor from "./ProfileEditor";
@@ -7,21 +7,41 @@ import { signTransaction } from "../wallet.js";
 import PromotingSection from "./PromotingSection";
 
 /* ============================================================================
-   Your KForge tokens, read from the Kaspa network. Every KForge token is a KCC-20
-   token held on your own key; a balance can sit in several UTXOs, and merging them
-   lets one sale use all of it.
+   Your KForge tokens and trades, read from the Kaspa network. Cost basis uses the
+   average-cost method: buys add their KAS to the cost, a sale removes the average
+   cost of the tokens sold, and the difference is realised P&L.
 ============================================================================ */
 
 // the connected wallet (KasWare or Kaspire) signs; see wallet.js
 const walletSign = (txJson, indexes) => signTransaction(txJson, indexes);
 
+/** Per token: { cost, held, realised, trades } from the wallet's trades, oldest first. */
+function costBasis(trades) {
+  const by = {};
+  for (const t of [...trades].reverse()) {
+    const b = by[t.rungCovId] || (by[t.rungCovId] = { cost: 0, held: 0, realised: 0, trades: 0 });
+    b.trades += 1;
+    if (t.side === "buy") { b.cost += t.kas; b.held += t.tokens; }
+    else if (b.held > 0) {
+      const sold = Math.min(t.tokens, b.held);
+      const avgCost = (b.cost * sold) / b.held;
+      b.realised += t.kas - avgCost;
+      b.cost -= avgCost;
+      b.held -= sold;
+    } else { b.realised += t.kas; }
+  }
+  return by;
+}
+
 export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, tokens = [], onOpenCreator }) {
   const [holdings, setHoldings] = useState(null);
+  const [trades, setTrades] = useState([]);
   const [fees, setFees] = useState({});          // token id -> fees generated (sompi)
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [merging, setMerging] = useState("");    // token id being merged
   const [note, setNote] = useState("");
+  const [histPage, setHistPage] = useState(0);
   const inFlight = useRef(false);
 
   const load = useCallback(() => {
@@ -31,6 +51,8 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
       .then((d) => { setHoldings(d.holdings || []); setErr(""); })
       .catch((e) => setErr(String(e.message || e)))
       .finally(() => setLoading(false));
+    fetch(`${API_BASE}/v6/wallet/${encodeURIComponent(wallet)}/trades`).then((r) => (r.ok ? r.json() : []))
+      .then((t) => setTrades(Array.isArray(t) ? t : [])).catch(() => {});
     fetch(`${API_BASE}/v6/analytics`).then((r) => (r.ok ? r.json() : null))
       .then((a) => { if (a) setFees(Object.fromEntries((a.tokens || []).map((t) => [t.token, t.fees || 0]))); })
       .catch(() => {});
@@ -74,22 +96,34 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
     );
   }
 
+  const basis = costBasis(trades);
   const positions = (holdings || []).filter((h) => h.amount > 0).map((h) => {
     const t = tokens.find((x) => x.rungCovId === h.rungCovId);
     const price = t ? spotPricePerToken(t) : 0;   // sompi per single token
-    return { ...h, t, price, value: Math.floor(h.amount * price), pieces: (h.utxos || []).length };
+    const value = Math.floor(h.amount * price);
+    const b = basis[h.rungCovId];
+    const cost = b ? Math.max(0, Math.round(b.cost)) : null;  // null: received, never traded
+    const pnl = b ? Math.round(value - b.cost + b.realised) : null;
+    return { ...h, t, price, value, cost, pnl, pieces: (h.utxos || []).length };
   }).sort((a, b) => b.value - a.value);
   const totalValue = positions.reduce((s, p) => s + p.value, 0);
+  const totalCost = positions.reduce((s, p) => s + (p.cost || 0), 0);
+  const totalPnl = positions.reduce((s, p) => s + (p.pnl || 0), 0)
+    + Object.entries(basis).filter(([id]) => !positions.some((p) => p.rungCovId === id)).reduce((s, [, b]) => s + Math.round(b.realised), 0);
   const created = tokens.filter((t) => t.creatorWallet && t.creatorWallet === wallet);
   const creatorEarned = created.reduce((s, t) => s + Math.floor((fees[t.rungCovId] || 0) * 0.4), 0);
+  const pages = Math.max(1, Math.ceil(trades.length / 10));
 
   return (
     <Shell>
       <ProfileEditor wallet={wallet} />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 14, marginBottom: 20 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 14, marginBottom: 20 }}>
         <Big label="Portfolio value" value={`${fmtKas(totalValue, 2)} KAS`} sub={fmtUsd(totalValue, kasUsd)} accent />
-        <Big label="Positions" value={String(positions.length)} sub={positions.some((p) => p.pieces > 1) ? "some can be merged" : ""} />
+        <Big label="Cost basis" value={`${fmtKas(totalCost, 2)} KAS`} sub={fmtUsd(totalCost, kasUsd)} />
+        <Big label="P&L" value={`${totalPnl >= 0 ? "+" : ""}${fmtKas(totalPnl, 2)} KAS`} sub={fmtUsd(Math.abs(totalPnl), kasUsd)}
+             color={totalPnl === 0 ? C.bone : totalPnl > 0 ? C.jade : C.red} />
+        <Big label="Positions" value={String(positions.length)} sub={`${trades.length} trade${trades.length === 1 ? "" : "s"}`} />
         {created.length > 0 && (
           <Big label="Creator fees earned" value={`${fmtKas(creatorEarned, 2)} KAS`} sub={fmtUsd(creatorEarned, kasUsd)} color={C.amber} />
         )}
@@ -136,10 +170,10 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
       ) : (
         <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14, overflow: "hidden" }}>
           <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
               <thead>
                 <tr style={{ borderBottom: `1px solid ${C.line}` }}>
-                  <Th left pad>Token</Th><Th>Balance</Th><Th>Price</Th><Th>Value</Th><Th pad>Holdings</Th>
+                  <Th left pad>Token</Th><Th>Balance</Th><Th>Price</Th><Th>Value</Th><Th>Cost</Th><Th>P&L</Th><Th pad>Holdings</Th>
                 </tr>
               </thead>
               <tbody>
@@ -161,6 +195,10 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
                     <Td>{fmtTokens(p.amount)}</Td>
                     <Td><Stack a={fmtPricePerToken(p.price)} b={fmtUsd(p.price, kasUsd)} /></Td>
                     <Td><Stack a={fmtKas(p.value, 2)} b={fmtUsd(p.value, kasUsd)} /></Td>
+                    <Td dim>{p.cost == null ? "—" : fmtKas(p.cost, 2)}</Td>
+                    <Td color={p.pnl == null || p.pnl === 0 ? C.ash : p.pnl > 0 ? C.jade : C.red}>
+                      {p.pnl == null ? "—" : `${p.pnl > 0 ? "+" : ""}${fmtKas(p.pnl, 2)}`}
+                    </Td>
                     <Td pad dim>
                       {p.pieces > 1 ? (
                         <button onClick={(e) => { e.stopPropagation(); merge(p.rungCovId); }} disabled={!!merging} style={{
@@ -177,15 +215,49 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
         </div>
       )}
 
+      <SectionTitle style={{ marginTop: 28 }}>Trade history</SectionTitle>
+      {!trades.length ? (
+        <Empty>No trades yet.</Empty>
+      ) : (
+        <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14, padding: 8 }}>
+          {trades.slice(histPage * 10, histPage * 10 + 10).map((tr, i) => {
+            const buy = tr.side === "buy";
+            return (
+              <a key={tr.txid + i} href={EXPLORER_TX + tr.txid} target="_blank" rel="noreferrer"
+                style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 10px", borderRadius: 8, textDecoration: "none" }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = C.panel2)}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+                <span style={{ fontSize: 11, fontWeight: 700, width: 36, color: buy ? C.jade : "#D4736E" }}>{buy ? "BUY" : "SELL"}</span>
+                <span style={{ fontSize: 11, color: C.ashDim, width: 42 }}>{tr.phase}</span>
+                <span style={{ flex: 1, fontSize: 12.5, fontFamily: MONO, color: C.bone }}>{fmtTokens(tr.tokens)} {tr.ticker}</span>
+                <span style={{ fontSize: 12.5, fontFamily: MONO, color: C.ash }}>{fmtKas(tr.kas, 2)} KAS</span>
+                <span style={{ fontSize: 11, color: C.ashDim, width: 40, textAlign: "right" }}>{timeAgo((tr.ts || 0) * 1000)}</span>
+              </a>
+            );
+          })}
+          {pages > 1 && (
+            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 14, padding: "10px 0 4px" }}>
+              <button onClick={() => setHistPage((p) => Math.max(0, p - 1))} disabled={histPage === 0} style={pageBtn(histPage === 0)}>Previous</button>
+              <span style={{ fontSize: 12.5, color: C.ash, fontFamily: MONO }}>{histPage + 1} of {pages}</span>
+              <button onClick={() => setHistPage((p) => Math.min(pages - 1, p + 1))} disabled={histPage >= pages - 1} style={pageBtn(histPage >= pages - 1)}>Next</button>
+            </div>
+          )}
+        </div>
+      )}
+
       <p style={{ fontSize: 11.5, color: C.ashDim, lineHeight: 1.6, marginTop: 22 }}>
-        KForge tokens are KCC-20 tokens held on your own key and read here from the Kaspa network. A balance can sit in
-        several holdings; merging them lets a single sale use all of it.
+        KForge tokens are KCC-20 tokens held on your own key and read here from the Kaspa network. Cost basis uses the
+        average cost of your buys; P&L adds what your sales realised to the current value of what you still hold.
+        Tokens you received without trading show no cost. A balance can sit in several holdings; merging them lets a
+        single sale use all of it.
       </p>
     </Shell>
   );
 }
 
 /* ------------------------------- bits ---------------------------------- */
+const pageBtn = (off) => ({ background: "none", border: `1px solid ${C.line}`, borderRadius: 7, padding: "5px 12px",
+  color: off ? C.ashDim : C.bone, fontSize: 12.5, cursor: off ? "default" : "pointer" });
 function Shell({ children }) {
   return <div style={{ maxWidth: 1180, margin: "0 auto", padding: "0 24px 80px" }}>{children}</div>;
 }
@@ -197,7 +269,7 @@ function Big({ label, value, sub, accent, color }) {
     <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14, padding: "16px 18px" }}>
       <div style={{ fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 7 }}>{label}</div>
       <div style={{ fontSize: 22, fontWeight: 800, fontFamily: MONO, letterSpacing: "-0.02em", color: color || (accent ? C.jade : C.bone) }}>{value}</div>
-      {sub && <div style={{ fontSize: 12, color: C.ashDim, marginTop: 3 }}>{sub.startsWith("$") ? <>&asymp; {sub}</> : sub}</div>}
+      {sub && <div style={{ fontSize: 12, color: C.ashDim, marginTop: 3 }}>{String(sub).startsWith("$") ? <>&asymp; {sub}</> : sub}</div>}
     </div>
   );
 }
