@@ -173,7 +173,7 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
               <thead>
                 <tr style={{ borderBottom: `1px solid ${C.line}` }}>
-                  <Th left pad>Token</Th><Th>Balance</Th><Th>Price</Th><Th>Value</Th><Th>Cost</Th><Th>P&L</Th><Th pad>Holdings</Th>
+                  <Th left pad>Token</Th><Th>Balance (tokens)</Th><Th>Price (KAS)</Th><Th>Value (KAS)</Th><Th>Cost (KAS)</Th><Th>P&L (KAS)</Th><Th pad>Holdings</Th>
                 </tr>
               </thead>
               <tbody>
@@ -197,7 +197,12 @@ export default function Portfolio({ wallet, kasUsd = 0, onConnect, onOpenToken, 
                     <Td><Stack a={fmtKas(p.value, 2)} b={fmtUsd(p.value, kasUsd)} /></Td>
                     <Td dim>{p.cost == null ? "—" : fmtKas(p.cost, 2)}</Td>
                     <Td color={p.pnl == null || p.pnl === 0 ? C.ash : p.pnl > 0 ? C.jade : C.red}>
-                      {p.pnl == null ? "—" : `${p.pnl > 0 ? "+" : ""}${fmtKas(p.pnl, 2)}`}
+                      {p.pnl == null ? "—" : (
+                        <div style={{ lineHeight: 1.3 }}>
+                          <div>{`${p.pnl > 0 ? "+" : ""}${fmtKas(p.pnl, 2)}`}</div>
+                          {p.cost > 0 && <div style={{ fontSize: 11 }}>{`${p.pnl > 0 ? "+" : ""}${((p.pnl / p.cost) * 100).toFixed(1)}%`}</div>}
+                        </div>
+                      )}
                     </Td>
                     <Td pad dim>
                       {p.pieces > 1 ? (
