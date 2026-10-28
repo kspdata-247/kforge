@@ -152,6 +152,10 @@ export default function AnalyticsPage({ kasUsd }) {
         </>
       )}
 
+      <Section title="Total value locked" note="hourly, last 30 days">
+        <TvlChart points={o.tvlHistory || []} />
+      </Section>
+
       <Section title="Activity" note="by period">
         <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
           {[["h24", "24h"], ["d7", "7 days"], ["d30", "30 days"], ["all", "All time"]].map(([k, l]) => <button key={k} onClick={() => setPeriod(k)} style={pill(period === k)}>{l}</button>)}
@@ -237,5 +241,57 @@ export default function AnalyticsPage({ kasUsd }) {
         </div>
       </Section>
     </PageShell>
+  );
+}
+
+
+/* Hourly TVL snapshots as a line chart: [{ t (ms), tvl (sompi) }], oldest first. */
+function TvlChart({ points }) {
+  const [hover, setHover] = React.useState(null);
+  const kas = (v) => (v / 1e8).toLocaleString(undefined, { maximumFractionDigits: 0 });
+  const when = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const box = { background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14, padding: "16px 18px" };
+  if (points.length < 2) {
+    return (
+      <div style={{ ...box, color: C.ash, fontSize: 13 }}>
+        {points.length === 1 ? `${kas(points[0].tvl)} KAS now. ` : ""}Collecting data: a point is recorded every hour.
+      </div>
+    );
+  }
+  const W = 800, H = 180, P = 6;
+  const vals = points.map((p) => p.tvl);
+  const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+  const x = (i) => P + (i * (W - 2 * P)) / (points.length - 1);
+  const y = (v) => H - P - ((v - lo) * (H - 2 * P)) / span;
+  const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.tvl).toFixed(1)}`).join(" ");
+  const area = `${line} L${x(points.length - 1).toFixed(1)},${H - P} L${x(0).toFixed(1)},${H - P} Z`;
+  const first = vals[0], last = vals[vals.length - 1];
+  const change = first ? ((last - first) / first) * 100 : 0;
+  const shown = hover != null ? points[hover] : points[points.length - 1];
+  return (
+    <div style={box}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 10, gap: 12, flexWrap: "wrap" }}>
+        <div>
+          <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 20, color: C.bone }}>{kas(shown.tvl)} KAS</span>
+          <span style={{ fontSize: 12, color: C.ashDim, marginLeft: 10 }}>{when(shown.t)}</span>
+        </div>
+        <span style={{ fontFamily: MONO, fontSize: 12.5, color: change === 0 ? C.ash : change > 0 ? C.jade : C.red }}>
+          {change > 0 ? "+" : ""}{change.toFixed(1)}% since {when(points[0].t)}
+        </span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: "100%", height: 180, display: "block", cursor: "crosshair" }}
+        onMouseLeave={() => setHover(null)}
+        onMouseMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          const i = Math.round(((e.clientX - r.left) / r.width) * (points.length - 1));
+          setHover(Math.max(0, Math.min(points.length - 1, i)));
+        }}>
+        <path d={area} fill={C.jade} opacity="0.12" />
+        <path d={line} fill="none" stroke={C.jade} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        {hover != null && (
+          <line x1={x(hover)} x2={x(hover)} y1={P} y2={H - P} stroke={C.ash} strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+        )}
+      </svg>
+    </div>
   );
 }
