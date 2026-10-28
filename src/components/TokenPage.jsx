@@ -53,6 +53,11 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
             </h1>
             <span style={{ fontSize: 15, color: C.ash, fontFamily: MONO }}>${t.ticker}</span>
             <PhasePill phase={t.phase} sold={t.sold} curveSupply={t.curveSupply} />
+            {t.initialBuy && (
+              <a href={EXPLORER_TX + t.initialBuy.txid} target="_blank" rel="noreferrer" style={{
+                fontSize: 11.5, color: C.amber, textDecoration: "none", border: `1px solid ${C.amber}`, padding: "3px 8px", borderRadius: 7,
+              }}>Creator bought {Number(t.initialBuy.pctSupply).toFixed(1)}% of the supply at launch ↗</a>
+            )}
           </div>
           {t.desc && (
             <p style={{ fontSize: 13.5, color: C.ash, margin: "0 0 10px", lineHeight: 1.5, maxWidth: 560 }}>

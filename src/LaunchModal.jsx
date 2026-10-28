@@ -1,5 +1,5 @@
 import { signTransaction, canSignTransactions } from "./wallet.js";
-import React, { useState, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 
 /* KForge launch modal — token image (uploaded to the KForge API) + optional socials.
    If no image is chosen, the token falls back to the rung-ladder mark on display.
@@ -73,6 +73,14 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
   const [ticker, setTicker] = useState("");
   const [desc, setDesc] = useState("");
   const [avatar, setAvatar] = useState(null);       // { preview, cid?, uploading? }
+  const [initialBuy, setInitialBuy] = useState(0);        // creator's buy at launch, in curve steps (max 32 = 5% of the curve)
+  const [curveParams, setCurveParams] = useState(null);   // { base, slope } for the cost estimate
+  useEffect(() => {
+    if (!apiBase) return;
+    fetch(`${apiBase}/v6/tokens`).then((r) => (r.ok ? r.json() : [])).then((l) => { if (l && l[0]) setCurveParams({ base: l[0].base, slope: l[0].slope }); }).catch(() => {});
+  }, []);
+  const buyCostKas = curveParams && initialBuy > 0
+    ? (initialBuy * curveParams.base + curveParams.slope * (initialBuy * (initialBuy - 1)) / 2) / 1e8 : 0;
   const [x, setX] = useState("");
   const [tg, setTg] = useState("");
   const [web, setWeb] = useState("");
@@ -130,14 +138,19 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
       const p = await post("/v6/launch/prepare", {
         name: name.trim(), ticker: ticker.trim(), desc: desc.trim(),
         image: avatar?.cid || "", x: x.trim(), tg: tg.trim(), web: web.trim(),
-        creatorWallet: creatorWallet.trim(), funder: wallet,
+        creatorWallet: creatorWallet.trim(), funder: wallet, initialBuy: Number(initialBuy) || 0,
       });
-      setStatus("Approve 1 of 2 in your wallet…");
+      setStatus(`Approve 1 of ${p.initialBuy ? 3 : 2} in your wallet…`);
       const s1 = await sign(p.tokenGenesis.txJson, p.tokenGenesis.inputIndexes);
-      setStatus("Approve 2 of 2 in your wallet…");
+      setStatus(`Approve 2 of ${p.initialBuy ? 3 : 2} in your wallet…`);
       const s2 = await sign(p.curveGenesis.txJson, p.curveGenesis.inputIndexes);
       setStatus("Submitting…");
-      const r = await post("/v6/launch/submit", { id: p.id, signedTokenGenesis: s1, signedCurveGenesis: s2 });
+      let s3 = "";
+      if (p.initialBuy) {
+        setStatus("Approve 3 of 3 in your wallet: your launch buy…");
+        s3 = await sign(p.initialBuy.txJson, p.initialBuy.inputIndexes);
+      }
+      const r = await post("/v6/launch/submit", { id: p.id, signedTokenGenesis: s1, signedCurveGenesis: s2, signedInitialBuy: s3 });
       const started = Date.now();
       while (Date.now() - started < 90000) {
         setStatus(`Listing your token… (${Math.floor((Date.now() - started) / 1000)}s)`);
@@ -208,6 +221,23 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
         </div>
         <Field label="X (Twitter)" value={x} onChange={setX} placeholder="https://x.com/…" mono />
         <Field label="Telegram" value={tg} onChange={setTg} placeholder="https://t.me/…" mono />
+        <div style={{ marginTop: 2 }}>
+          <div style={{ fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Buy at launch (optional)</div>
+          <div style={{ display: "flex", gap: 6 }}>
+            {[[0, "None"], [6, "1%"], [13, "2%"], [19, "3%"], [26, "4%"], [32, "5%"]].map(([s, l]) => (
+              <button key={s} type="button" onClick={() => setInitialBuy(s)} disabled={busy} style={{
+                flex: 1, padding: "7px 0", borderRadius: 8, fontSize: 12, cursor: busy ? "default" : "pointer", fontFamily: "inherit",
+                border: `1px solid ${initialBuy === s ? C.jade : C.line}`, background: initialBuy === s ? C.jadeDim : "transparent",
+                color: initialBuy === s ? C.jade : C.ash,
+              }}>{l}</button>
+            ))}
+          </div>
+          <div style={{ fontSize: 11.5, color: C.ashDim, marginTop: 6, lineHeight: 1.5 }}>
+            {initialBuy > 0
+              ? `Buys ${initialBuy}M tokens (${(initialBuy / 6.5).toFixed(1)}% of the curve, ${(initialBuy / 10).toFixed(1)}% of the supply) right after your launch${buyCostKas ? `, about ${buyCostKas.toFixed(2)} KAS plus the 1% fee` : ""}. Your token will show "Creator bought ${(initialBuy / 10).toFixed(1)}% of the supply at launch".`
+              : "Up to 5% of the curve, at the same price any buyer pays, shown openly on your token."}
+          </div>
+        </div>
         <Field label="Website" value={web} onChange={setWeb} placeholder="https://…" mono />
 
         <div style={{ marginTop: 10, marginBottom: 4, fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em" }}>Your creator fees</div>

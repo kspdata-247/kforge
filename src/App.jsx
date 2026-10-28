@@ -55,6 +55,7 @@ function fromApi(v) {
     volume24h: v.volume24h || 0,
     trades24h: v.trades24h || 0,
     holders: v.holders || 0,
+    initialBuy: v.initialBuy || null,
     feesOwed: v.feesOwed || 0,
     vaultOwed: pool ? pool.vaultOwed : (v.vaultOwed || 0),
     fairLaunchWindowStart: 0, fairLaunchWindowEnd: 0, fairLaunchLots: 0, fairLaunchWalletCap: 0, fairLaunchDistributed: false,
