@@ -3,7 +3,7 @@ import {
   C, MONO, fmtTokens, fmtKas, fmtPricePerToken, spotPricePerToken, marketCap,
   progress, toTokens, timeAgo, fmtUsd,
 } from "../ui";
-import { TokenAvatar, PhasePill, ProgressBar } from "./Bits";
+import { TokenAvatar, PhasePill, ProgressBar, Change } from "./Bits";
 
 const FILTERS = [
   ["all", "All"],
@@ -99,8 +99,8 @@ export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }
                 <span style={{ fontSize: 11.5, color: prog >= 1 ? C.amber : C.ash }}>{Math.round(prog * 100)}%</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.line}` }}>
-                <span style={{ fontSize: 11.5, color: C.ash }}>Vol 24h</span>
-                <span style={{ fontSize: 12, fontFamily: MONO, color: t.volume24h ? C.bone : C.ashDim, fontWeight: 600 }}>{t.volume24h ? fmtKas(t.volume24h, 0) + " KAS" : "—"}</span>
+                <span style={{ fontSize: 11.5, color: C.ash }}>24h <Change v={t.change24h} /></span>
+                <span style={{ fontSize: 12, fontFamily: MONO, color: t.volume24h ? C.bone : C.ashDim, fontWeight: 600 }}>{t.volume24h ? "Vol " + fmtKas(t.volume24h, 0) + " KAS" : "No volume"}</span>
               </div>
             </button>
           );
@@ -205,6 +205,7 @@ function TokenTable({ rows, onOpen, kasUsd }) {
             <tr style={{ borderBottom: `1px solid ${C.line}` }}>
               <th style={{ ...th, textAlign: "left", paddingLeft: 18 }}>Token</th>
               <th style={th}>Price</th>
+              <th style={th}>24h</th>
               <th style={th}>Market cap</th>
               <th style={{ ...th, textAlign: "left", minWidth: 150 }}>Progress</th>
               <th style={th}>Volume 24h</th>
@@ -240,6 +241,7 @@ function TokenTable({ rows, onOpen, kasUsd }) {
                     <Dual kas={fmtPricePerToken(spotPricePerToken(t))}
                           usd={fmtUsd(spotPricePerToken(t), kasUsd)} />
                   </td>
+                  <td style={td}><Change v={t.change24h} /></td>
                   <td style={td}>
                     <Dual kas={fmtKas(marketCap(t), 0)} usd={fmtUsd(marketCap(t), kasUsd)} />
                   </td>
@@ -324,9 +326,9 @@ function TokenGrid({ rows, onOpen }) {
               </span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.line}` }}>
-              <span style={{ fontSize: 11.5, color: C.ash }}>Vol 24h</span>
+              <span style={{ fontSize: 11.5, color: C.ash }}>24h <Change v={t.change24h} /></span>
               <span style={{ fontSize: 12, fontFamily: MONO, color: t.volume24h ? C.bone : C.ashDim, fontWeight: 600 }}>
-                {t.volume24h ? fmtKas(t.volume24h, 0) + " KAS" : "—"}
+                {t.volume24h ? "Vol " + fmtKas(t.volume24h, 0) + " KAS" : "No volume"}
               </span>
             </div>
           </button>

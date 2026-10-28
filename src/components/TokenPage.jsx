@@ -3,7 +3,7 @@ import {
   C, MONO, fmtTokens, fmtKas, fmtFull, fmtPricePerToken, spotPricePerToken,
   marketCap, progress, toTokens, shortHash, EXPLORER_TX, EXPLORER_ADDR, TOTAL_SUPPLY, fmtUsd,
 } from "../ui";
-import { TokenAvatar, Stat, CopyButton, PhasePill, ProgressBar, Row } from "./Bits";
+import { TokenAvatar, Stat, CopyButton, PhasePill, ProgressBar, Row, Change } from "./Bits";
 import TradePanel from "./TradePanel";
 import CompetitionPanel from "./CompetitionPanel";
 import ReferralPanel from "./ReferralPanel";
@@ -116,6 +116,7 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
               <span style={{ fontSize: 13, fontFamily: MONO, color: C.jade }}>
                 {fmtPricePerToken(spotPricePerToken(t))} KAS
                 <span style={{ color: C.ashDim, fontSize: 11.5 }}> / {t.ticker}</span>
+                <span style={{ marginLeft: 8 }}><Change v={t.change24h} /></span>
                 {fmtUsd(spotPricePerToken(t), kasUsd) && (
                   <span style={{ color: C.ashDim, fontSize: 11.5 }}> &asymp; {fmtUsd(spotPricePerToken(t), kasUsd)}</span>
                 )}

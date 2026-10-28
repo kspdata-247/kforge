@@ -196,3 +196,15 @@ export function ProgressBar({ value, height = 6 }) {
     </div>
   );
 }
+
+
+/** 24h price change: green up, red down, grey flat, a dash without trades. */
+export function Change({ v }) {
+  if (typeof v !== "number") return <span style={{ color: C.ashDim, fontSize: 11.5 }}>—</span>;
+  const up = v > 0, flat = v === 0;
+  return (
+    <span style={{ fontSize: 11.5, fontFamily: "'JetBrains Mono',monospace", fontWeight: 600, color: flat ? C.ash : up ? C.jade : C.red }}>
+      {up ? "+" : ""}{v.toFixed(1)}%
+    </span>
+  );
+}

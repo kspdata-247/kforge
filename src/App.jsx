@@ -54,6 +54,7 @@ function fromApi(v) {
     feeBps: 100,
     volume24h: v.volume24h || 0,
     trades24h: v.trades24h || 0,
+    change24h: typeof v.change24h === "number" ? v.change24h : null,
     holders: v.holders || 0,
     initialBuy: v.initialBuy || null,
     feesOwed: v.feesOwed || 0,
