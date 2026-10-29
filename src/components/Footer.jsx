@@ -1,4 +1,5 @@
 import React from "react";
+import { helpLink } from "../support";
 import { C } from "../ui";
 import { RungLadder } from "./Bits";
 
@@ -6,7 +7,7 @@ const NETWORK = import.meta.env.VITE_NETWORK || "testnet-10";
 const IS_MAINNET = NETWORK === "mainnet";
 
 /* One footer for every page. In-app links switch the view; external ones open normally. */
-export default function Footer({ onNav, onLaunch }) {
+export default function Footer({ onNav, onLaunch, wallet }) {
   const col = { display: "flex", flexDirection: "column", gap: 9, minWidth: 140 };
   const head = { fontSize: 11, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: C.ashDim, marginBottom: 2 };
   const link = { fontSize: 13.5, color: C.ash, textDecoration: "none", background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left", fontFamily: "inherit" };
@@ -61,6 +62,10 @@ export default function Footer({ onNav, onLaunch }) {
             <div style={col}>
               <div style={head}>Community</div>
               <Out href="https://x.com/KForge_xyz">X</Out>
+              {/* the link is rebuilt on click, so the message carries the current page, wallet and last error */}
+              <div style={{ display: "contents" }} onClickCapture={(e) => { const a = e.target.closest("a"); if (a) a.href = helpLink({ wallet }); }}>
+                <Out href="https://t.me/kforge_support">Support</Out>
+              </div>
             </div>
           </div>
         </div>
