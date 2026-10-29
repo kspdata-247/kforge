@@ -9,6 +9,7 @@ import { captureRef } from "./referral";
 import Leaderboard from "./components/Leaderboard";
 import TokenPage from "./components/TokenPage";
 import Footer from "./components/Footer.jsx";
+import HelpButton from "./components/HelpButton";
 import HowPage from "./pages/HowPage.jsx";
 import DocsPage from "./pages/DocsPage.jsx";
 import TermsPage from "./pages/TermsPage.jsx";
@@ -368,6 +369,7 @@ export default function App() {
       )}
 
       <Footer onNav={nav} onLaunch={() => setLaunching(true)} />
+      <HelpButton wallet={wallet} />
     </div>
   );
 }

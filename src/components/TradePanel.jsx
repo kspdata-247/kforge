@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { noteError } from "../support";
 import { signTransaction, canSignTransactions } from "../wallet.js";
 import {
   C, MONO, SOMPI, TOKENS_PER_STEP, fmtTokens, fmtKas,
@@ -42,6 +43,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
   const inFlight = useRef(false);                   // one wallet request at a time
 
   const busy = status.kind === "pending";
+  useEffect(() => { if (status.kind === "error") noteError(status.message); }, [status]);
   const split = pieces > 1 && holdings > largest;
 
   const refreshHoldings = useCallback(() => {
