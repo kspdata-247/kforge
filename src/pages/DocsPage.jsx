@@ -2,7 +2,7 @@ import React from "react";
 import { C, MONO } from "../ui";
 import PageShell from "./PageShell.jsx";
 
-const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
+const API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
 
 const P = ({ children }) => <p style={{ color: C.ash, maxWidth: "72ch", marginTop: 12, fontSize: 15, lineHeight: 1.7 }}>{children}</p>;
 const B = ({ children }) => <b style={{ color: C.bone, fontWeight: 600 }}>{children}</b>;

@@ -3,7 +3,7 @@ import { signMessage } from "../wallet.js";
 import { C, MONO, fmtKas } from "../ui";
 import { useProfiles, WalletLabel } from "../profiles";
 
-const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
+const API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
 
 /**
  * The messages the creator signs. MUST match comp_message and the competition handler in

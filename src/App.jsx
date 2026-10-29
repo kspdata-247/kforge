@@ -150,7 +150,9 @@ export default function App() {
     try {
       const addr = await connectWallet(providerId);
       const net = await getNetwork(providerId);
-      if (net && !String(net).includes("testnet")) await switchToTestnet(providerId);
+      const wantMainnet = import.meta.env.VITE_NETWORK === "mainnet";
+      // ask the wallet to switch when it is on the other network than this build targets
+      if (net && (wantMainnet ? String(net).includes("testnet") : !String(net).includes("testnet"))) await switchToTestnet(providerId);
       setWallet(addr);
       setShowWalletModal(false);
     } catch (e) {
@@ -358,7 +360,7 @@ export default function App() {
       {launching && (
         <LaunchModal
           onClose={() => setLaunching(false)}
-          apiBase={import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz"}
+          apiBase={import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz")}
           wallet={wallet}
           onConnect={connect}
           onLaunched={(tokenId) => {

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { C, MONO } from "../ui";
 
-const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
+const API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
 
 const ord = (n) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 const rankLabel = (t) => (t.from === t.to ? ord(t.from) : `${ord(t.from)}–${ord(t.to)}`);

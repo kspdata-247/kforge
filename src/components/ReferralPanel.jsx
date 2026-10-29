@@ -3,7 +3,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { C, MONO, fmtKas } from "../ui";
 import { refLink } from "../referral";
 
-const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
+const API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
 
 /**
  * MUST match referrers_set in api.rs byte for byte.

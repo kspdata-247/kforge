@@ -3,7 +3,7 @@ import { C, MONO, fmtKas, fmtUsd } from "../ui";
 import { TokenAvatar, PhasePill } from "./Bits";
 import { useProfiles, WalletLabel } from "../profiles";
 
-const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
+const API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
 
 /**
  * Rankings: which tokens are moving and which creators have earned, read from the Kaspa

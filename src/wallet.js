@@ -68,7 +68,7 @@ export async function switchToTestnet(providerId) {
     if (providerId === "kaspire") {
       await p.request({ method: "getNetwork" }); // kaspire uses manual network switch in UI
     } else {
-      await p.switchNetwork?.("kaspa_testnet_10");
+      await p.switchNetwork?.((import.meta.env.VITE_NETWORK === "mainnet" ? "kaspa_mainnet" : "kaspa_testnet_10"));
     }
   } catch {}
 }

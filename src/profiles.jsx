@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { C, MONO, EXPLORER_ADDR } from "./ui";
 
-const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
+const API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
 
 /**
  * Resolve handles and avatars for a set of wallets in one request.

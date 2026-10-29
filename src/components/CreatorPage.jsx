@@ -4,7 +4,7 @@ import { PhasePill, TokenAvatar } from "./Bits";
 import { useProfiles } from "../profiles";
 import { PUBLIC_ORIGIN } from "../referral";
 
-const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
+const API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
 
 const SectionTitle = ({ children }) => (
   <h2 style={{ fontSize: 15, fontWeight: 700, color: C.bone,

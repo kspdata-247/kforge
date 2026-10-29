@@ -2,7 +2,7 @@ import { sendKaspa, signMessage } from "../wallet.js";
 import React, { useEffect, useState, useRef } from "react";
 import { C, MONO } from "../ui";
 
-const API = import.meta.env.VITE_API_BASE || "https://api-test.kforge.xyz";
+const API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
 
 /** MUST match profile_set in v6api.rs, or the signature will not verify. It covers the picture
  *  too, so a signed profile cannot be replayed with someone else's image. */
