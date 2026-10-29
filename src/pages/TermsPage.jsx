@@ -114,10 +114,10 @@ export default function TermsPage({ onNav }) {
           delayed or incomplete. A ranking is not a recommendation.</P>
       </S>
 
-      <S n="8" id="t8" title="Testnet">
-        <P>KForge currently runs on Kaspa testnet-10. Testnet tokens and testnet KAS have no value. We may reset testnet at
+      <S n="8" id="t8" title={import.meta.env.VITE_NETWORK === "mainnet" ? "Network" : "Testnet"}>
+        <P>{import.meta.env.VITE_NETWORK === "mainnet" ? "KForge runs on Kaspa mainnet. Transactions use real KAS and tokens that can have real value. Blockchain transactions are final and cannot be reversed by us or anyone else. Earlier testnet tokens and testnet KAS have no value and do not exist on mainnet. Token contracts are fixed once launched, so a later protocol version can leave tokens from an earlier version untradeable on KForge. We will publish which contract versions the app supports." : `KForge currently runs on Kaspa testnet-10. Testnet tokens and testnet KAS have no value. We may reset testnet at
           any time, which can make existing testnet tokens untradeable or remove them from the app, and they will not carry
-          over to mainnet.</P>
+          over to mainnet.`}</P>
       </S>
 
       <S n="9" id="t9" title="What you must not do">

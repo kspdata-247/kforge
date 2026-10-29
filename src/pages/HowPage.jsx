@@ -148,9 +148,9 @@ export default function HowPage({ onNav, onLaunch }) {
 
       <Section id="status" title="Where things stand">
         <ul style={{ marginTop: 12, paddingLeft: 20, color: C.ash, maxWidth: "68ch", fontSize: 15, lineHeight: 1.7 }}>
-          <li><B>Live on Kaspa testnet-10.</B> Testnet tokens are for testing, carry no value, and do not carry over to mainnet.</li>
+          {import.meta.env.VITE_NETWORK === "mainnet" ? (<li><B>Live on Kaspa mainnet.</B> Trades use real KAS and cannot be reversed. Testnet tokens do not carry over.</li>) : (<li><B>Live on Kaspa testnet-10.</B> Testnet tokens are for testing, carry no value, and do not carry over to mainnet.</li>)}
           <li><B>KCC-20, as published.</B> Every KForge token is the official KCC-20 reference contract, unmodified.</li>
-          <li><B>Mainnet next.</B> It follows a final rehearsal of everything on testnet.</li>
+          {import.meta.env.VITE_NETWORK === "mainnet" ? (<li><B>Contract versions.</B> Every token is tied to the contract version it launched on, and the supported versions are listed in the docs.</li>) : (<li><B>Mainnet next.</B> It follows a final rehearsal of everything on testnet.</li>)}
         </ul>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 26 }}>
           <button onClick={onLaunch} style={btn(true)}>⚒ Forge a token</button>
