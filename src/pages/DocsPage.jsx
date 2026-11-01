@@ -203,6 +203,12 @@ export default function DocsPage() {
           configured for up to six token inputs and outputs, as the standard allows. Holdings use owner scheme <K>0x00</K>
           (the holder's own schnorr key) with amount-threshold borrowing, so repeat buys merge without a signature.</P>
         <Ep method="GET" path="/kcc20/artifact">The compiled token artifact.</Ep>
+        <P><B>Contract versions.</B> Contracts are fixed once launched: every token stays on the contract version it
+          launched with (currently <K>v6</K>), and the registry below lists the versions KForge supports. KForge lists only
+          tokens launched with the registry's standard parameters.</P>
+        <Ep method="GET" path="/v6/registry">The contract version this network runs: source fingerprints, the compiler
+          commit, the KCC-20 template hashes, every curve and fee parameter, the launch descriptor format, and the exact
+          steps to verify a token yourself, without relying on KForge.</Ep>
         <Ep method="GET" path="/kcc20/config">Its KCC-20 configuration: entrypoints, owner schemes and bounds.</Ep>
         <P><B>Curve</B> state is <K>sold</K>, <K>feesOwed</K>, <K>vaultOwed</K>; entries <K>transfer</K> (buy),
           <K>sell</K>, <K>claim</K>, <K>graduate</K>. <B>Pool</B> state is <K>kasReserve</K>, <K>tokenReserve</K>,
