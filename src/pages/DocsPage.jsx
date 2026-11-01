@@ -200,7 +200,7 @@ export default function DocsPage() {
 
       <Section id="contracts" title="Contracts">
         <P><B>Token.</B> Every KForge token is the official KCC-20 reference contract (argent-lang/kcc20-reference),
-          unmodified, built with up to six covenant inputs and outputs. Holdings use owner scheme <K>0x00</K>
+          configured for up to six token inputs and outputs, as the standard allows. Holdings use owner scheme <K>0x00</K>
           (the holder's own schnorr key) with amount-threshold borrowing, so repeat buys merge without a signature.</P>
         <Ep method="GET" path="/kcc20/artifact">The compiled token artifact.</Ep>
         <Ep method="GET" path="/kcc20/config">Its KCC-20 configuration: entrypoints, owner schemes and bounds.</Ep>
