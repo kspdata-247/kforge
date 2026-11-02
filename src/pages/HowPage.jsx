@@ -77,7 +77,7 @@ export default function HowPage({ onNav, onLaunch }) {
         <P>The curve sells 650 million tokens in 650 steps of one million. Each step costs a little more than the one
           before, so the price is set by how much has sold, not by an order book or by anyone's decision. You can buy
           on the curve, or sell back to it, at any time before graduation. The smallest trade is one step.</P>
-        <Figs items={[["First step", "~76.9 KAS", "per million tokens"], ["Last step", "~230.8 KAS", "per million tokens"], ["Raised by graduation", "~100,000 KAS", "across all 650 steps"]]} />
+        <Figs items={[["First step", (import.meta.env.VITE_NETWORK === "mainnet" ? "62.5 KAS" : "6.25 KAS"), "per million tokens"], ["Last step", (import.meta.env.VITE_NETWORK === "mainnet" ? "~164 KAS" : "~16.4 KAS"), "per million tokens"], ["Raised by graduation", (import.meta.env.VITE_NETWORK === "mainnet" ? "~73,600 KAS" : "~7,360 KAS"), "across all 650 steps"]]} />
         <P>Every curve trade pays a <B>1% fee</B>, and one step in every hundred bought is <B>burned</B>, permanently
           reducing supply. The KAS paid in stays in the curve's script and becomes the pool's liquidity at graduation;
           nobody can withdraw it.</P>
