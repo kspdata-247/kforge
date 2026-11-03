@@ -62,7 +62,7 @@ export default function Footer({ onNav, onLaunch, wallet }) {
             <div style={col}>
               <div style={head}>Community</div>
               <Out href="https://x.com/KForge_xyz">X</Out>
-              <Out href="https://t.me/kforgeofficial">Telegram</Out>
+              <Out href="https://t.me/+SiuBEPnQhroxYzY8">Telegram</Out>
               {/* the link is rebuilt on click, so the message carries the current page, wallet and last error */}
               <div style={{ display: "contents" }} onClickCapture={(e) => { const a = e.target.closest("a"); if (a) a.href = helpLink({ wallet }); }}>
                 <Out href="https://t.me/kforge_support">Support</Out>
