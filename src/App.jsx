@@ -243,12 +243,6 @@ export default function App() {
               color: view === "analytics" ? C.jade : C.ash,
               padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
             }}>Analytics</button>
-            <a href="https://t.me/kforgeofficial" target="_blank" rel="noopener noreferrer" style={{
-              color: C.ash, padding: "9px 6px", fontSize: 14, fontWeight: 600, textDecoration: "none",
-            }} onMouseEnter={e => (e.currentTarget.style.color = C.bone)} onMouseLeave={e => (e.currentTarget.style.color = C.ash)}>Telegram</a>
-            <a href="https://x.com/KForge_xyz" target="_blank" rel="noopener noreferrer" style={{
-              color: C.ash, padding: "9px 6px", fontSize: 14, fontWeight: 600, textDecoration: "none",
-            }} onMouseEnter={e => (e.currentTarget.style.color = C.bone)} onMouseLeave={e => (e.currentTarget.style.color = C.ash)}>X</a>
             {wallet && (
               <button onClick={() => setView("portfolio")} style={{
                 background: "none", border: "none",
