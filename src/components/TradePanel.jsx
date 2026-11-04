@@ -89,21 +89,21 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
       if (graduated && side === "buy") {
         // the user enters what they spend; the pool takes it net of its 1% fee
         const kas = Math.floor((numeric * SOMPI * 100) / 101);
-        const { p, r } = await signed("/v6/swap/buy/prepare", { token, kas, buyer: wallet }, "/v6/swap/submit", "swap");
+        const { p, r } = await signedRetry("/v6/swap/buy/prepare", { token, kas, buyer: wallet }, "/v6/swap/submit", "swap");
         finish(`Swapped for ${fmtTokens(p.tokens)} ${t.ticker}`, r.txid);
       } else if (graduated) {
         const tokens = Math.floor(numeric);
-        const { p, r } = await signed("/v6/swap/sell/prepare", { token, tokens, seller: wallet }, "/v6/swap/submit", "sale");
+        const { p, r } = await signedRetry("/v6/swap/sell/prepare", { token, tokens, seller: wallet }, "/v6/swap/submit", "sale");
         finish(`Sold ${fmtTokens(tokens)} ${t.ticker} for ${fmtKas(p.payout)} KAS`, r.txid);
       } else if (side === "buy") {
         if (canSign()) {
-          const { r } = await signed("/v6/buy/direct/prepare", { token, qty: quote.qty, buyer: wallet }, "/v6/buy/direct/submit", "purchase");
+          const { r } = await signedRetry("/v6/buy/direct/prepare", { token, qty: quote.qty, buyer: wallet }, "/v6/buy/direct/submit", "purchase");
           finish(`Bought ${fmtTokens(quote.youReceive)} ${t.ticker}`, r.txid);
         } else {
           throw new Error("Your wallet can't sign transactions. Connect KasWare or Kaspire.");
         }
       } else {
-        const { p, r } = await signed("/v6/sell/prepare", { token, qty: quote.qty, seller: wallet }, "/v6/sell/submit", "sale");
+        const { p, r } = await signedRetry("/v6/sell/prepare", { token, qty: quote.qty, seller: wallet }, "/v6/sell/submit", "sale");
         finish(`Sold ${fmtTokens(quote.youSell)} ${t.ticker} for ${fmtKas(p.payout)} KAS`, r.txid);
       }
     } catch (e) {
@@ -122,6 +122,20 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     } catch (e) {
       setStatus({ kind: "error", message: "Merge failed", detail: errText(e) });
     } finally { inFlight.current = false; }
+  }
+
+  // Another trade can land between prepare and submit (the curve or pool moved on). Then prepare again
+  // at the new state and ask the wallet once more, at most twice; the user signs every attempt.
+  async function signedRetry(prepUrl, body, subUrl, what) {
+    for (let attempt = 0; ; attempt++) {
+      try { return await signed(prepUrl, body, subUrl, what); }
+      catch (e) {
+        const low = String(e?.message || e?.error || e).toLowerCase();
+        const race = low.includes("orphan") || low.includes("already spent") || low.includes("double spend") || low.includes("curve moved") || low.includes("pool moved");
+        if (!race || attempt >= 2) throw e;
+        setStatus({ kind: "pending", message: "Someone traded just before you: approve again at the new price." });
+      }
+    }
   }
 
   function finish(message, txid) {
