@@ -28,15 +28,13 @@ export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }
   const [sort, setSort] = useState("mcap");
   const [q, setQ] = useState("");
 
-  // Trending = top 3 by volume24h, fallback to market cap
+  // Trending = top 3 gainers by 24h change. From 24 hours after launch (5 Nov 2026, 14:00 UTC)
+  // a token also needs 500+ KAS of 24h volume, so one small trade can't put a quiet token on top.
   const trending = useMemo(() => {
+    const guard = Date.now() >= Date.UTC(2026, 10, 5, 14, 0, 0);
     return [...tokens]
-      .filter(t => !t.hidden)
-      .sort((a, b) => {
-        const vDiff = (b.volume24h || 0) - (a.volume24h || 0);
-        if (vDiff !== 0) return vDiff;
-        return marketCap(b) - marketCap(a);
-      })
+      .filter((t) => typeof t.change24h === "number" && (!guard || (t.volume24h || 0) >= 500 * 1e8))
+      .sort((a, b) => b.change24h - a.change24h)
       .slice(0, 3);
   }, [tokens]);
 
