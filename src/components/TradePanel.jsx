@@ -24,6 +24,8 @@ function errText(e) {
   if (low.includes("after current approval")) return "Your wallet already has a request open. Finish or close it, then try again.";
   if (low.includes("no single holding")) return "Your balance is split across several holdings. Merge them first, then sell.";
   if (low.includes("no single wallet utxo")) return m + ".";
+  if (low.includes("orphan") || low.includes("already spent") || low.includes("double spend") || low.includes("curve moved") || low.includes("pool moved"))
+    return "Someone traded just before you, so the price moved. Nothing was spent: press the button again for the new price.";
   return m;
 }
 
