@@ -133,6 +133,24 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
       return j;
     };
     const sign = (txJson, indexes) => signTransaction(txJson, indexes);
+    // KasWare checks every input against the network before signing, so a transaction that spends a
+    // just-sent one is signed only once the network has it (short wait, then a few retries)
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    const signWhenReady = async (txJson, indexes) => {
+      await pause(2500);
+      for (let i = 0; ; i++) {
+        try { return await sign(txJson, indexes); }
+        catch (e) {
+          const m = String(e?.message || e);
+          if (i < 4 && /unspent|not found|missing|unknown input/i.test(m)) {
+            setStatus("Waiting for the network to confirm the previous step…");
+            await pause(2500);
+            continue;
+          }
+          throw e;
+        }
+      }
+    };
     try {
       setStatus("Preparing your launch…");
       const p = await post("/v6/launch/prepare", {
@@ -142,13 +160,16 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
       });
       setStatus(`Approve 1 of ${p.initialBuy ? 3 : 2} in your wallet…`);
       const s1 = await sign(p.tokenGenesis.txJson, p.tokenGenesis.inputIndexes);
+      setStatus("Sending your token to the network…");
+      await post("/v6/launch/submit", { id: p.id, signedTokenGenesis: s1 });
       setStatus(`Approve 2 of ${p.initialBuy ? 3 : 2} in your wallet…`);
-      const s2 = await sign(p.curveGenesis.txJson, p.curveGenesis.inputIndexes);
-      setStatus("Submitting…");
+      const s2 = await signWhenReady(p.curveGenesis.txJson, p.curveGenesis.inputIndexes);
       let s3 = "";
       if (p.initialBuy) {
+        setStatus("Sending the curve to the network…");
+        await post("/v6/launch/submit", { id: p.id, signedTokenGenesis: s1, signedCurveGenesis: s2 });
         setStatus("Approve 3 of 3 in your wallet: your launch buy…");
-        s3 = await sign(p.initialBuy.txJson, p.initialBuy.inputIndexes);
+        s3 = await signWhenReady(p.initialBuy.txJson, p.initialBuy.inputIndexes);
       }
       const r = await post("/v6/launch/submit", { id: p.id, signedTokenGenesis: s1, signedCurveGenesis: s2, signedInitialBuy: s3 });
       const started = Date.now();
