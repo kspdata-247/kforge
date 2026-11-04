@@ -216,6 +216,13 @@ export default function App() {
       <div style={{ position: "fixed", bottom: -200, left: -140, width: 520, height: 520, opacity: 0.45,
         background: `radial-gradient(circle, ${C.jadeDim}, transparent 70%)`, pointerEvents: "none" }} />
 
+      {import.meta.env.VITE_NETWORK !== "mainnet" && (
+        <div style={{ background: C.amberDeep, color: C.base, padding: "8px 16px", textAlign: "center", fontSize: 13.5, fontWeight: 700 }}>
+          TESTNET: tokens here have no value. The live site is{" "}
+          <a href="https://kforge.xyz" style={{ color: C.base, textDecoration: "underline" }}>kforge.xyz</a>.
+        </div>
+      )}
+
       {/* nav */}
       <nav style={{
         position: "sticky", top: 0, zIndex: 40, background: "rgba(13,19,17,.85)",
