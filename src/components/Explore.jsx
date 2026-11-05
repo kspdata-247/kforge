@@ -22,10 +22,14 @@ const SORTS = [
   ["new", "Newest"],
 ];
 
+// price-change timeframes for the table, grid and sort (Trending stays on 24h)
+const TF_KEY = { "5m": "change5m", "1h": "change1h", "6h": "change6h", "24h": "change24h" };
+
 export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }) {
   const [mode, setMode] = useState("table"); // table is default for main list
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("mcap");
+  const [tf, setTf] = useState("24h");
   const [q, setQ] = useState("");
 
   // Trending = top 3 gainers by 24h change. From 24 hours after launch (5 Nov 2026, 14:00 UTC)
@@ -57,13 +61,13 @@ export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }
       mcap: (a, b) => marketCap(b) - marketCap(a),
       progress: (a, b) => progress(b) - progress(a),
       volume: (a, b) => (b.volume24h || 0) - (a.volume24h || 0),
-      change: (a, b) => (typeof b.change24h === "number" ? b.change24h : -1e9) - (typeof a.change24h === "number" ? a.change24h : -1e9),
+      change: (a, b) => (typeof b[TF_KEY[tf]] === "number" ? b[TF_KEY[tf]] : -1e9) - (typeof a[TF_KEY[tf]] === "number" ? a[TF_KEY[tf]] : -1e9),
       raised: (a, b) => (b.accumulated || 0) - (a.accumulated || 0),
       price: (a, b) => spotPricePerToken(b) - spotPricePerToken(a),
       new: (a, b) => 0,
     }[sort];
     return [...rows].sort(by);
-  }, [tokens, filter, sort, q]);
+  }, [tokens, filter, sort, q, tf]);
 
   const TrendingGrid = () => (
     <div style={{ marginBottom: 32 }}>
@@ -144,6 +148,16 @@ export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }
           }}>
             {SORTS.map(([k, l]) => <option key={k} value={k} style={{ background: C.panel }}>{l}</option>)}
           </select>
+          <div style={{ display: "flex", background: C.panel, borderRadius: 8, padding: 3, gap: 2 }} title="Price change timeframe">
+            {["5m", "1h", "6h", "24h"].map((k) => (
+              <button key={k} onClick={() => setTf(k)} style={{
+                fontSize: 12.5, fontWeight: 600, padding: "6px 10px", borderRadius: 6,
+                border: "none", cursor: "pointer",
+                background: tf === k ? C.line : "transparent",
+                color: tf === k ? C.bone : C.ash,
+              }}>{k}</button>
+            ))}
+          </div>
           <div style={{ display: "flex", background: C.panel, borderRadius: 8, padding: 3, gap: 2 }}>
             {[["table", "Table"], ["grid", "Grid"]].map(([k, l]) => (
               <button key={k} onClick={() => setMode(k)} style={{
@@ -168,9 +182,9 @@ export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }
           }}>Forge the first one →</button>
         </Empty>
       ) : mode === "table" ? (
-        <TokenTable rows={shown} onOpen={onOpen} kasUsd={kasUsd} />
+        <TokenTable tf={tf} rows={shown} onOpen={onOpen} kasUsd={kasUsd} />
       ) : (
-        <TokenGrid rows={shown} onOpen={onOpen} />
+        <TokenGrid tf={tf} rows={shown} onOpen={onOpen} />
       )}
     </div>
   );
@@ -186,7 +200,7 @@ function Empty({ children }) {
 }
 
 /* ================================ TABLE =================================== */
-function TokenTable({ rows, onOpen, kasUsd }) {
+function TokenTable({ rows, onOpen, kasUsd, tf = "24h" }) {
   const th = {
     fontSize: 11, color: C.ash, textTransform: "uppercase", letterSpacing: "0.06em",
     fontWeight: 600, padding: "0 14px 10px", textAlign: "right", whiteSpace: "nowrap",
@@ -205,7 +219,7 @@ function TokenTable({ rows, onOpen, kasUsd }) {
             <tr style={{ borderBottom: `1px solid ${C.line}` }}>
               <th style={{ ...th, textAlign: "left", paddingLeft: 18 }}>Token</th>
               <th style={th}>Price</th>
-              <th style={th}>24h</th>
+              <th style={th}>{tf}</th>
               <th style={th}>Market cap</th>
               <th style={{ ...th, textAlign: "left", minWidth: 150 }}>Progress</th>
               <th style={th}>Volume 24h</th>
@@ -241,7 +255,7 @@ function TokenTable({ rows, onOpen, kasUsd }) {
                     <Dual kas={fmtPricePerToken(spotPricePerToken(t))}
                           usd={fmtUsd(spotPricePerToken(t), kasUsd)} />
                   </td>
-                  <td style={td}><Change v={t.change24h} /></td>
+                  <td style={td}><Change v={t[TF_KEY[tf]]} /></td>
                   <td style={td}>
                     <Dual kas={fmtKas(marketCap(t), 0)} usd={fmtUsd(marketCap(t), kasUsd)} />
                   </td>
@@ -285,7 +299,7 @@ function Dual({ kas, usd }) {
   );
 }
 
-function TokenGrid({ rows, onOpen }) {
+function TokenGrid({ rows, onOpen, tf = "24h" }) {
   return (
     <div className="kf-grid" style={{
       display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(320px,1fr))", gap: 14,
@@ -326,7 +340,7 @@ function TokenGrid({ rows, onOpen }) {
               </span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.line}` }}>
-              <span style={{ fontSize: 11.5, color: C.ash }}>24h <Change v={t.change24h} /></span>
+              <span style={{ fontSize: 11.5, color: C.ash }}>{tf} <Change v={t[TF_KEY[tf]]} /></span>
               <span style={{ fontSize: 12, fontFamily: MONO, color: t.volume24h ? C.bone : C.ashDim, fontWeight: 600 }}>
                 {t.volume24h ? "Vol " + fmtKas(t.volume24h, 0) + " KAS" : "No volume"}
               </span>
