@@ -116,7 +116,7 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
               <span style={{ fontSize: 13, fontFamily: MONO, color: C.jade }}>
                 {fmtPricePerToken(spotPricePerToken(t))} KAS
                 <span style={{ color: C.ashDim, fontSize: 11.5 }}> / {t.ticker}</span>
-                <span style={{ marginLeft: 8, color: C.ashDim, fontSize: 11.5 }}>5m <Change v={t.change5m} /> · 1h <Change v={t.change1h} /> · 6h <Change v={t.change6h} /> · 24h <Change v={t.change24h} /></span>
+                <span style={{ marginLeft: 8 }}><Change v={t.change24h} /></span>
                 {fmtUsd(spotPricePerToken(t), kasUsd) && (
                   <span style={{ color: C.ashDim, fontSize: 11.5 }}> &asymp; {fmtUsd(spotPricePerToken(t), kasUsd)}</span>
                 )}
