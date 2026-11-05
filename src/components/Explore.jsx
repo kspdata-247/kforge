@@ -42,6 +42,15 @@ export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }
       .slice(0, 3);
   }, [tokens]);
 
+  // Most traded = top 3 by 24h volume, skipping any token already among the top gainers
+  const mostTraded = useMemo(() => {
+    const shown = new Set(trending.map((t) => t.id));
+    return [...tokens]
+      .filter((t) => (t.volume24h || 0) > 0 && !shown.has(t.id))
+      .sort((a, b) => (b.volume24h || 0) - (a.volume24h || 0))
+      .slice(0, 3);
+  }, [tokens, trending]);
+
   const shown = useMemo(() => {
     let rows = tokens.filter((t) => {
       const graduated = t.phase === "Graduated";
@@ -75,8 +84,11 @@ export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }
         <span style={{ fontSize: 18 }}>🔥</span>
         <span style={{ fontSize: 16, fontWeight: 800, color: C.bone, letterSpacing: "-0.02em" }}>Trending</span>
       </div>
+      {[["Top gainers · 24h", trending], ["Most traded · 24h", mostTraded]].filter(([, list]) => list.length > 0).map(([label, list]) => (
+      <div key={label} style={{ marginBottom: 18 }}>
+      <div style={{ fontSize: 11.5, fontWeight: 700, color: C.ash, textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 8 }}>{label}</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))", gap: 14 }}>
-        {trending.map((t) => {
+        {list.map((t) => {
           const prog = progress(t);
           return (
             <button key={t.id} onClick={() => onOpen(t)} style={{
@@ -110,6 +122,8 @@ export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }
           );
         })}
       </div>
+      </div>
+      ))}
     </div>
   );
 
