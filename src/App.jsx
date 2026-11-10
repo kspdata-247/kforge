@@ -268,6 +268,13 @@ export default function App() {
           </button>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             {AGENTS && (
+              <button onClick={() => { setView("home"); window.scrollTo(0, 0); }} style={{
+                background: "none", border: "none",
+                color: view === "home" ? C.jade : C.ash,
+                padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
+              }}>Home</button>
+            )}
+            {AGENTS && (
               <button onClick={() => { setView("creators"); window.scrollTo(0, 0); }} style={{
                 background: "none", border: "none",
                 color: view === "creators" ? C.jade : C.ash,
@@ -291,6 +298,12 @@ export default function App() {
               color: view === "analytics" ? C.jade : C.ash,
               padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
             }}>Analytics</button>
+            {AGENTS && (
+              <button onClick={() => { setView("setup"); window.scrollTo(0, 0); }} style={{
+                background: "none", color: C.jade, border: `1px solid ${C.jade}`, borderRadius: 10,
+                padding: "8px 14px", cursor: "pointer", fontSize: 14, fontWeight: 700, whiteSpace: "nowrap",
+              }}>⚡ Run an agent</button>
+            )}
             {wallet && (
               <button onClick={() => setView("portfolio")} style={{
                 background: "none", border: "none",

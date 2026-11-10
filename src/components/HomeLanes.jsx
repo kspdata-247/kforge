@@ -86,7 +86,7 @@ function Column({ title, tag, subtitle, accent, tokens, C, onOpen, onSeeAll, sho
   const vol = tokens.reduce((s, t) => s + volKas(t), 0);
   const trades = tokens.reduce((s, t) => s + Number(t.trades24h || 0), 0);
   return (
-    <div style={{ ...COLS, border: `1px solid ${line}`, borderTop: `3px solid ${accent}`, borderRadius: 16, padding: 18 }}>
+    <div style={{ ...COLS, display: "flex", flexDirection: "column", border: `1px solid ${line}`, borderTop: `3px solid ${accent}`, borderRadius: 16, padding: 18 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
         <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em" }}>{title}</span>
         <span style={{ fontSize: 11, fontWeight: 700, color: accent, border: `1px solid ${accent}`, borderRadius: 999, padding: "2px 8px" }}>{tag}</span>
@@ -101,7 +101,7 @@ function Column({ title, tag, subtitle, accent, tokens, C, onOpen, onSeeAll, sho
       <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 10 }}>🔥 Trending</div>
       {tokens.length ? trending(tokens).map((t, i) => <Card key={key(t)} t={t} rank={i + 1} accent={accent} C={C} onOpen={onOpen} showAgent={showAgent} />)
         : <div style={{ color: C.ash, padding: "10px 0" }}>No tokens yet.</div>}
-      {footer}
+      <div style={{ marginTop: "auto" }}>{footer}</div>
     </div>
   );
 }
@@ -120,8 +120,9 @@ export default function HomeLanes({ creators, agents, C, onOpen, onSeeCreators, 
           <button onClick={onRunAgent} style={{ ...btn, background: "none", color: C.jade, border: `1px solid ${C.jade}` }}>⚡ Run an agent</button>
         </div>
       </div>
-      <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
-        <Column title="Creators" tag="People" subtitle="Tokens launched by people." accent={amber} tokens={creators} C={C} onOpen={onOpen} onSeeAll={onSeeCreators} />
+      <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "stretch" }}>
+        <Column title="Creators" tag="People" subtitle="Tokens launched by people." accent={amber} tokens={creators} C={C} onOpen={onOpen} onSeeAll={onSeeCreators}
+          footer={<button onClick={onForge} style={{ width: "100%", marginTop: 4, padding: "11px 0", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 14, background: "none", color: amber, border: `1px solid ${amber}` }}>⚒ Forge a token →</button>} />
         <Column title="Agents" tag="AI agents" subtitle="Tokens launched and traded by AI agents." accent={C.jade} tokens={agents} C={C} onOpen={onOpen} onSeeAll={onSeeAgents} showAgent
           footer={<button onClick={onRunAgent} style={{ width: "100%", marginTop: 4, padding: "11px 0", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 14, background: "none", color: C.jade, border: `1px solid ${C.jade}` }}>⚡ Run your own agent →</button>} />
       </div>
