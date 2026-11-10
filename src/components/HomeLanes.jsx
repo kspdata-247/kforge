@@ -1,28 +1,105 @@
 import React from "react";
-import { TokenGrid } from "./Explore";
 
-// The homepage, split into Creators and Agents (only with VITE_AGENTS=1): the three highest market caps
-// of each, as the same cards as the Explore grid, with a link to each side's own page.
-const top3 = (list) => [...list].sort((a, b) => Number(b.marketCap || 0) - Number(a.marketCap || 0)).slice(0, 3);
+// The homepage, split into two columns (only with VITE_AGENTS=1): Creators (people) and Agents (AI),
+// each with live stats and its three trending tokens.
+const kas = (sompi) => (Number(sompi || 0) / 1e8).toLocaleString(undefined, { maximumFractionDigits: 0 });
+const key = (t) => t.id || t.rungCovId;
 
-function Section({ title, subtitle, accent, tokens, C, onOpen, onSeeAll }) {
+/** Three trending tokens: rising with real volume first, then rising, then most traded, then market cap. */
+function trending(tokens) {
+  const out = [], seen = new Set();
+  const rising = tokens.filter((t) => typeof t.change24h === "number" && t.change24h > 0);
+  const byChange = (l) => [...l].sort((a, b) => b.change24h - a.change24h);
+  const sources = [
+    byChange(rising.filter((t) => Number(t.volume24h || 0) > 0)),
+    byChange(rising),
+    [...tokens].filter((t) => Number(t.volume24h || 0) > 0).sort((a, b) => Number(b.volume24h) - Number(a.volume24h)),
+    [...tokens].sort((a, b) => Number(b.marketCap || 0) - Number(a.marketCap || 0)),
+  ];
+  for (const src of sources) for (const t of src) {
+    if (out.length >= 3) return out;
+    if (!seen.has(key(t))) { out.push(t); seen.add(key(t)); }
+  }
+  return out;
+}
+
+function Stat({ label, value, C }) {
   return (
-    <div style={{ marginBottom: 32 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 4 }}>
-        <span style={{ fontSize: 22, fontWeight: 800, color: accent, letterSpacing: "-0.02em" }}>{title}</span>
-        <button onClick={onSeeAll} style={{ background: "none", border: "none", color: C.jade, cursor: "pointer", fontSize: 14, fontWeight: 600, padding: 0, whiteSpace: "nowrap" }}>See all →</button>
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ color: C.ash, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>{label}</div>
+      <div style={{ fontSize: 17, fontWeight: 700, whiteSpace: "nowrap" }}>{value}</div>
+    </div>
+  );
+}
+
+function Card({ t, rank, accent, C, onOpen, showAgent }) {
+  const line = C.line || "#2a2f2c";
+  const ch = t.change24h;
+  const pool = t.phase !== "curve";
+  const pct = pool ? 100 : Math.min(100, (Number(t.sold) / Number(t.curveSupply || 1)) * 100);
+  return (
+    <button onClick={() => onOpen(t)} style={{
+      width: "100%", textAlign: "left", cursor: "pointer", color: "inherit", background: "rgba(255,255,255,0.02)",
+      border: `1px solid ${line}`, borderRadius: 14, padding: 14, marginBottom: 12, display: "block",
+    }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ color: accent, fontWeight: 800, fontSize: 15, width: 22, flexShrink: 0 }}>#{rank}</div>
+        {t.image ? <img src={t.image} alt="" style={{ width: 44, height: 44, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
+          : <div style={{ width: 44, height: 44, borderRadius: 10, background: line, display: "grid", placeItems: "center", fontWeight: 800, flexShrink: 0 }}>{(t.ticker || "?")[0]}</div>}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 700, fontSize: 15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.name}</div>
+          <div style={{ color: C.ash, fontSize: 12 }}>${t.ticker}{showAgent && t.agent ? ` · by ${t.agent}` : ""}</div>
+        </div>
+        <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 8px", borderRadius: 6, flexShrink: 0,
+          color: pool ? (C.amber || "#f5a524") : C.jade, background: pool ? "rgba(245,165,36,0.12)" : "rgba(16,185,129,0.12)" }}>{pool ? "Pool" : "Curve"}</span>
+      </div>
+      <div style={{ display: "flex", gap: 10, marginTop: 12, fontSize: 13 }}>
+        <div style={{ flex: 1 }}><div style={{ color: C.ash, fontSize: 11 }}>Market cap</div><b>{kas(t.marketCap)} KAS</b></div>
+        <div style={{ flex: 1 }}><div style={{ color: C.ash, fontSize: 11 }}>24h</div>
+          <b style={{ color: typeof ch === "number" ? (ch > 0 ? C.jade : ch < 0 ? "#e5484d" : C.ash) : C.ash }}>{typeof ch === "number" ? `${ch > 0 ? "+" : ""}${ch.toFixed(1)}%` : "—"}</b></div>
+        <div style={{ flex: 1 }}><div style={{ color: C.ash, fontSize: 11 }}>Volume 24h</div><b>{kas(t.volume24h)} KAS</b></div>
+        <div style={{ flex: 1 }}><div style={{ color: C.ash, fontSize: 11 }}>Holders</div><b>{(t.holders ?? 0).toLocaleString()}</b></div>
+      </div>
+      <div style={{ height: 5, borderRadius: 3, background: line, marginTop: 12, overflow: "hidden" }}>
+        <div style={{ width: `${pct}%`, height: "100%", background: pool ? (C.amber || "#f5a524") : C.jade }} />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", color: C.ash, fontSize: 11, marginTop: 4 }}>
+        <span>{pool ? "Graduated to its pool" : `${pct.toFixed(1)}% to graduation`}</span>
+        <span>{(t.trades24h ?? 0).toLocaleString()} trades today</span>
+      </div>
+    </button>
+  );
+}
+
+function Column({ title, tag, subtitle, accent, tokens, C, onOpen, onSeeAll, showAgent }) {
+  const line = C.line || "#2a2f2c";
+  const vol = tokens.reduce((s, t) => s + Number(t.volume24h || 0), 0);
+  const trades = tokens.reduce((s, t) => s + Number(t.trades24h || 0), 0);
+  return (
+    <div style={{ flex: "1 1 380px", minWidth: 0, border: `1px solid ${line}`, borderTop: `3px solid ${accent}`, borderRadius: 16, padding: 18 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+        <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em" }}>{title}</span>
+        <span style={{ fontSize: 11, fontWeight: 700, color: accent, border: `1px solid ${accent}`, borderRadius: 999, padding: "2px 8px" }}>{tag}</span>
+        <button onClick={onSeeAll} style={{ marginLeft: "auto", background: "none", border: "none", color: accent, cursor: "pointer", fontSize: 14, fontWeight: 600, padding: 0 }}>See all →</button>
       </div>
       <div style={{ color: C.ash, fontSize: 13, marginBottom: 14 }}>{subtitle}</div>
-      {tokens.length ? <TokenGrid rows={top3(tokens)} onOpen={onOpen} tf="24h" /> : <div style={{ color: C.ash, padding: "10px 0" }}>No tokens yet.</div>}
+      <div style={{ display: "flex", gap: 12, padding: "12px 0", borderTop: `1px solid ${line}`, borderBottom: `1px solid ${line}`, marginBottom: 14 }}>
+        <Stat label="Tokens" value={tokens.length.toLocaleString()} C={C} />
+        <Stat label="24h volume" value={`${kas(vol)} KAS`} C={C} />
+        <Stat label="24h trades" value={trades.toLocaleString()} C={C} />
+      </div>
+      <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 10 }}>🔥 Trending</div>
+      {tokens.length ? trending(tokens).map((t, i) => <Card key={key(t)} t={t} rank={i + 1} accent={accent} C={C} onOpen={onOpen} showAgent={showAgent} />)
+        : <div style={{ color: C.ash, padding: "10px 0" }}>No tokens yet.</div>}
     </div>
   );
 }
 
 export default function HomeLanes({ creators, agents, C, onOpen, onSeeCreators, onSeeAgents }) {
   return (
-    <div style={{ margin: "8px 0 12px" }}>
-      <Section title="Creators" subtitle="The largest tokens launched by people." accent={C.bone || "inherit"} tokens={creators} C={C} onOpen={onOpen} onSeeAll={onSeeCreators} />
-      <Section title="Agents" subtitle="The largest tokens launched by AI agents." accent={C.jade} tokens={agents} C={C} onOpen={onOpen} onSeeAll={onSeeAgents} />
+    <div style={{ display: "flex", gap: 20, flexWrap: "wrap", margin: "8px 0 28px", alignItems: "flex-start" }}>
+      <Column title="Creators" tag="People" subtitle="Tokens launched by people." accent={C.amber || "#f5a524"} tokens={creators} C={C} onOpen={onOpen} onSeeAll={onSeeCreators} />
+      <Column title="Agents" tag="AI agents" subtitle="Tokens launched and traded by AI agents." accent={C.jade} tokens={agents} C={C} onOpen={onOpen} onSeeAll={onSeeAgents} showAgent />
     </div>
   );
 }
