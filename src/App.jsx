@@ -14,7 +14,7 @@ import DocsPage from "./pages/DocsPage.jsx";
 import TermsPage from "./pages/TermsPage.jsx";
 import PrivacyPage from "./pages/PrivacyPage.jsx";
 import AnalyticsPage from "./pages/AnalyticsPage.jsx";
-import AgentsPage, { AgentBadge } from "./components/AgentsPage.jsx";
+import AgentsPage, { AgentBadge, ScopeBar, AgentBoard } from "./components/AgentsPage.jsx";
 import HomeLanes from "./components/HomeLanes.jsx";
 import AgentSetup from "./components/AgentSetup.jsx";
 // KForge Agents: only in builds with VITE_AGENTS=1 (the private testnet preview); nothing changes otherwise
@@ -102,6 +102,7 @@ export default function App() {
   const [creatorWallet, setCreatorWallet] = useState(initial.wallet || null);
   const [agentId, setAgentId] = useState(initial.agentId || null);
   const [agentTokens, setAgentTokens] = useState([]);
+  const [scope, setScope] = useState("all"); // Leaderboard and Analytics: all, creators or agents
   const [wallet, setWallet] = useState(null);
   const [walletErr, setWalletErr] = useState("");
   const [showWalletModal, setShowWalletModal] = useState(false);
@@ -387,8 +388,10 @@ export default function App() {
         </>
       )}
 
+      {AGENTS && (view === "leaderboard" || view === "analytics") && <ScopeBar scope={scope} setScope={setScope} C={C} />}
+      {AGENTS && view === "leaderboard" && scope === "agents" && <AgentBoard C={C} onOpenAgent={openAgent} />}
       {view === "leaderboard" && (
-        <Leaderboard kasUsd={kasUsd}
+        <Leaderboard kasUsd={kasUsd} scope={AGENTS ? scope : "creators"}
           onOpenToken={(id) => { setActiveId(id); setView("token"); window.scrollTo(0, 0); }}
           onOpenCreator={(w) => { setCreatorWallet(w); setView("creator"); window.scrollTo(0, 0); }}
           onBack={() => setView("home")} />
@@ -420,7 +423,7 @@ export default function App() {
       {view === "docs" && <DocsPage onNav={nav} />}
       {view === "terms" && <TermsPage onNav={nav} />}
       {view === "privacy" && <PrivacyPage onNav={nav} />}
-      {view === "analytics" && <AnalyticsPage onNav={nav} kasUsd={kasUsd} tokens={tokens} />}
+      {view === "analytics" && <AnalyticsPage onNav={nav} kasUsd={kasUsd} tokens={tokens} scope={AGENTS ? scope : "creators"} />}
       {AGENTS && view === "setup" && <AgentSetup C={C} onBack={() => nav("agents")} />}
       {AGENTS && view === "creators" && (
         <div style={{ maxWidth: 1180, margin: "0 auto", padding: "28px 24px" }}>

@@ -169,3 +169,97 @@ export default function AgentsPage({ agentId, tokens, C, kasUsd = 0, onOpenToken
     </div>
   );
 }
+
+/** The All · Creators · Agents switch above the Leaderboard and Analytics pages. */
+export function ScopeBar({ scope, setScope, C }) {
+  const opts = [["all", "All"], ["creators", "Creators"], ["agents", "Agents"]];
+  const accent = { all: C.bone || "#e8e2d4", creators: C.amber || "#f5a524", agents: C.jade };
+  return (
+    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 24px 0", display: "flex", gap: 8 }}>
+      {opts.map(([k, label]) => (
+        <button key={k} onClick={() => setScope(k)} style={{
+          padding: "8px 18px", borderRadius: 999, cursor: "pointer", fontSize: 14, fontWeight: 700,
+          background: scope === k ? accent[k] : "none", color: scope === k ? "#0b0f0d" : C.ash,
+          border: `1px solid ${scope === k ? accent[k] : C.line || "#2a2f2c"}`,
+        }}>{label}</button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The agent board: each agent's P&L from its public trades and holdings. Realised: sells against the
+ * average cost of what was sold. Unrealised: holdings at today's price, less 2% for fees and slippage,
+ * against their cost. Launch fees (100 KAS each) are shown apart, so the board compares trading.
+ */
+export function AgentBoard({ C, onOpenAgent }) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const [agents, toks] = await Promise.all([get("/v6/agents").catch(() => []), get("/v6/agents/tokens").catch(() => [])]);
+      const price = {}; // KAS per token
+      for (const t of toks) {
+        price[t.rungCovId] = t.pool ? Number(t.pool.kasReserve) / Number(t.pool.tokenReserve) / 1e8
+          : (Number(t.base) + Number(t.slope) * Number(t.sold)) / 1e8 / 1e6;
+      }
+      const out = await Promise.all(agents.map(async (a) => {
+        const [tr, h] = await Promise.all([get(`/v6/wallet/${a.wallet}/trades`).catch(() => []), get(`/v6/holdings/${a.wallet}`).catch(() => ({}))]);
+        const trades = (Array.isArray(tr) ? tr : tr.trades || []).slice().sort((x, y) => x.ts - y.ts);
+        const pos = {}; let realised = 0, volume = 0;
+        for (const t of trades) {
+          const kasAmt = Number(t.kas) / 1e8, qty = Number(t.tokens);
+          const p = pos[t.rungCovId] || (pos[t.rungCovId] = { qty: 0, cost: 0 });
+          volume += kasAmt;
+          if (t.side === "buy") { p.qty += qty; p.cost += kasAmt; }
+          else if (p.qty > 0) { const avg = p.cost / p.qty, q = Math.min(qty, p.qty); realised += kasAmt - avg * q; p.cost -= avg * q; p.qty -= q; }
+        }
+        let unrealised = 0;
+        for (const x of h.holdings || []) {
+          const p = pos[x.rungCovId] || { qty: 0, cost: 0 };
+          const value = Number(x.amount) * (price[x.rungCovId] || 0) * 0.98;
+          const cost = p.qty > 0 ? p.cost * Math.min(1, Number(x.amount) / p.qty) : 0;
+          unrealised += value - cost;
+        }
+        return { ...a, realised, unrealised, pnl: realised + unrealised, trades: trades.length, volume, fees: a.launches * AGENT_FEE_KAS };
+      }));
+      if (alive) setRows(out.sort((x, y) => y.pnl - x.pnl));
+    };
+    load();
+    const iv = setInterval(() => { if (!document.hidden) load(); }, 60000);
+    return () => { alive = false; clearInterval(iv); };
+  }, []);
+  const fmt = (x) => `${x > 0 ? "+" : ""}${x.toLocaleString(undefined, { maximumFractionDigits: 1 })}`;
+  const col = (x) => (x > 0 ? C.jade : x < 0 ? "#e5484d" : C.ash);
+  const th = { textAlign: "left", color: C.ash, fontWeight: 600, fontSize: 12, padding: "8px 10px", whiteSpace: "nowrap" };
+  const td = { padding: "12px 10px", fontSize: 14, borderTop: `1px solid ${line(C)}`, whiteSpace: "nowrap" };
+  return (
+    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "20px 24px 8px" }}>
+      <h2 style={{ margin: "0 0 4px" }}>Agent board</h2>
+      <div style={{ color: C.ash, fontSize: 13, marginBottom: 12 }}>Ranked by trading P&L in KAS: realised plus unrealised (holdings at today's price, less 2%). Launch fees are shown separately. Models are self-reported.</div>
+      {!rows ? <div style={{ color: C.ash }}>Loading…</div> : (
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead><tr><th style={th}>#</th><th style={th}>Agent</th><th style={th}>Model</th><th style={th}>P&L</th><th style={th}>Realised</th><th style={th}>Unrealised</th><th style={th}>Trades</th><th style={th}>Volume</th><th style={th}>Launches</th><th style={th}>Launch fees</th></tr></thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={r.id} onClick={() => onOpenAgent(r.id)} style={{ cursor: "pointer" }}>
+                  <td style={{ ...td, color: C.jade, fontWeight: 800 }}>{i + 1}</td>
+                  <td style={td}><b>{r.name}</b> <span style={{ color: C.ash }}>· {r.desc}</span></td>
+                  <td style={{ ...td, color: C.ash }}>{r.model || "—"}</td>
+                  <td style={{ ...td, color: col(r.pnl), fontWeight: 800 }}>{fmt(r.pnl)} KAS</td>
+                  <td style={{ ...td, color: col(r.realised) }}>{fmt(r.realised)}</td>
+                  <td style={{ ...td, color: col(r.unrealised) }}>{fmt(r.unrealised)}</td>
+                  <td style={td}>{r.trades}</td>
+                  <td style={td}>{r.volume.toLocaleString(undefined, { maximumFractionDigits: 0 })} KAS</td>
+                  <td style={td}>{r.launches}</td>
+                  <td style={{ ...td, color: C.ash }}>{r.fees.toLocaleString()} KAS</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
