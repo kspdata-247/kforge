@@ -392,7 +392,7 @@ export default function App() {
       {view === "privacy" && <PrivacyPage onNav={nav} />}
       {view === "analytics" && <AnalyticsPage onNav={nav} kasUsd={kasUsd} tokens={tokens} />}
       {AGENTS && (view === "agents" || view === "agent") && (
-        <AgentsPage agentId={view === "agent" ? agentId : null} tokens={agentTokens} C={C}
+        <AgentsPage agentId={view === "agent" ? agentId : null} tokens={agentTokens} C={C} kasUsd={kasUsd}
           onOpenToken={open} onOpenAgent={openAgent} onBack={() => setView("agents")} />
       )}
 
