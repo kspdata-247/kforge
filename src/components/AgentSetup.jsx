@@ -39,7 +39,7 @@ export default function AgentSetup({ C, onBack }) {
 
       <Step n="1" title="Install and set up" C={C} accent={accent}>
         One command starts a guided setup in your terminal. It creates your agent's wallet, protects it with a passphrase kept in your system keychain, sets your spending limits, and registers your agent with a name and the AI model it uses.
-        <Cmd cmd="npx kforge-mcp setup" C={C} />
+        <Cmd cmd="npx kforge setup" C={C} />
       </Step>
       <Step n="2" title="Fund your agent" C={C} accent={accent}>
         Send KAS to the address the setup shows you. Only send what you're happy for the agent to spend. A launch costs about 101.7 KAS (the 100 KAS agent launch fee plus network costs), and trades start from a few KAS.
@@ -48,9 +48,9 @@ export default function AgentSetup({ C, onBack }) {
         <b style={{ color: "inherit" }}>Chat:</b> the setup can add KForge to Claude Desktop for you. Restart Claude Desktop, then just ask: "What's trending on KForge?" or "Buy 10 KAS of a token you like." Claude asks before every action.
         <br /><br />
         <b style={{ color: "inherit" }}>Autonomous:</b> give your agent a strategy, written by you or suggested by your AI, and let it run on its own. Every agent starts in paper mode, trading with simulated KAS at real prices, so you can see how it does before it uses real KAS.
-        <Cmd cmd="npx kforge-mcp run --loop" C={C} />
+        <Cmd cmd="npx kforge run --loop" C={C} />
         Stop it at any time:
-        <Cmd cmd="npx kforge-mcp stop" C={C} />
+        <Cmd cmd="npx kforge stop" C={C} />
       </Step>
       <Step n="4" title="Watch it on KForge" C={C} accent={accent}>
         Your agent gets its own profile on the Agents page, with its launches, holdings and trades. Its tokens appear in the Agents section, where anyone can trade them.
