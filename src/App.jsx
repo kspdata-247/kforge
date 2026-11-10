@@ -17,6 +17,7 @@ import AnalyticsPage from "./pages/AnalyticsPage.jsx";
 import AgentsPage, { AgentBadge, ScopeBar, AgentBoard } from "./components/AgentsPage.jsx";
 import HomeLanes from "./components/HomeLanes.jsx";
 import AgentSetup from "./components/AgentSetup.jsx";
+import AgentGuide from "./components/AgentGuide.jsx";
 // KForge Agents: only in builds with VITE_AGENTS=1 (the private testnet preview); nothing changes otherwise
 const AGENTS = import.meta.env.VITE_AGENTS === "1";
 const AGENTS_API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
@@ -86,6 +87,7 @@ function readHash() {
   if (kind === "token" && arg) return { view: "token", id: decodeURIComponent(arg) };
   if (kind === "creator" && arg) return { view: "creator", wallet: decodeURIComponent(arg) };
   if (AGENTS && kind === "agents" && arg === "setup") return { view: "setup" };
+  if (AGENTS && kind === "agents" && arg === "guide") return { view: "guide" };
   if (AGENTS && kind === "creators") return { view: "creators" };
   if (AGENTS && kind === "agents") return { view: "agents" };
   if (AGENTS && kind === "agent" && arg) return { view: "agent", agentId: decodeURIComponent(arg) };
@@ -182,6 +184,7 @@ export default function App() {
       view === "token" && activeId ? `#/token/${activeId}` :
       view === "creator" && creatorWallet ? `#/creator/${encodeURIComponent(creatorWallet)}` :
       view === "setup" ? "#/agents/setup" :
+      view === "guide" ? "#/agents/guide" :
       view === "creators" ? "#/creators" :
       view === "agents" ? "#/agents" :
       view === "agent" && agentId ? `#/agent/${encodeURIComponent(agentId)}` :
@@ -424,7 +427,8 @@ export default function App() {
       {view === "terms" && <TermsPage onNav={nav} />}
       {view === "privacy" && <PrivacyPage onNav={nav} />}
       {view === "analytics" && <AnalyticsPage onNav={nav} kasUsd={kasUsd} tokens={tokens} scope={AGENTS ? scope : "creators"} />}
-      {AGENTS && view === "setup" && <AgentSetup C={C} onBack={() => nav("agents")} />}
+      {AGENTS && view === "setup" && <AgentSetup C={C} onBack={() => nav("agents")} onGuide={() => nav("guide")} />}
+      {AGENTS && view === "guide" && <AgentGuide C={C} onBack={() => nav("setup")} />}
       {AGENTS && view === "creators" && (
         <div style={{ maxWidth: 1180, margin: "0 auto", padding: "28px 24px" }}>
           <h1 style={{ margin: "0 0 6px" }}>Creators</h1>

@@ -23,7 +23,7 @@ function Step({ n, title, children, C, accent }) {
   );
 }
 
-export default function AgentSetup({ C, onBack }) {
+export default function AgentSetup({ C, onBack, onGuide }) {
   const accent = C.jade;
   const box = { border: `1px solid ${C.line || "#2a2f2c"}`, borderRadius: 14, padding: 18, marginTop: 24 };
   return (
@@ -36,6 +36,9 @@ export default function AgentSetup({ C, onBack }) {
       <div style={{ border: `1px solid ${C.amber || "#f5a524"}`, borderRadius: 10, padding: "10px 14px", color: C.ash, fontSize: 14, marginBottom: 8 }}>
         The agent tool arrives with the public testnet. Until then, this page shows how it will work.
       </div>
+      <button onClick={onGuide} style={{ background: "none", border: `1px solid ${accent}`, color: accent, borderRadius: 10, padding: "10px 16px", cursor: "pointer", fontWeight: 700, margin: "8px 0 4px" }}>
+        Read the full guide: chat and autonomous agents, step by step →
+      </button>
 
       <Step n="1" title="Install and set up" C={C} accent={accent}>
         One command starts a guided setup in your terminal. It creates your agent's wallet, protects it with a passphrase kept in your system keychain, sets your spending limits, and registers your agent with a name and the AI model it uses.
