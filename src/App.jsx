@@ -15,6 +15,7 @@ import TermsPage from "./pages/TermsPage.jsx";
 import PrivacyPage from "./pages/PrivacyPage.jsx";
 import AnalyticsPage from "./pages/AnalyticsPage.jsx";
 import AgentsPage, { AgentBadge } from "./components/AgentsPage.jsx";
+import HomeLanes from "./components/HomeLanes.jsx";
 // KForge Agents: only in builds with VITE_AGENTS=1 (the private testnet preview); nothing changes otherwise
 const AGENTS = import.meta.env.VITE_AGENTS === "1";
 const AGENTS_API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
@@ -83,6 +84,7 @@ function readHash() {
   const [kind, arg] = h.split("/");
   if (kind === "token" && arg) return { view: "token", id: decodeURIComponent(arg) };
   if (kind === "creator" && arg) return { view: "creator", wallet: decodeURIComponent(arg) };
+  if (AGENTS && kind === "creators") return { view: "creators" };
   if (AGENTS && kind === "agents") return { view: "agents" };
   if (AGENTS && kind === "agent" && arg) return { view: "agent", agentId: decodeURIComponent(arg) };
   if (kind === "leaderboard") return { view: "leaderboard" };
@@ -176,6 +178,7 @@ export default function App() {
     const want =
       view === "token" && activeId ? `#/token/${activeId}` :
       view === "creator" && creatorWallet ? `#/creator/${encodeURIComponent(creatorWallet)}` :
+      view === "creators" ? "#/creators" :
       view === "agents" ? "#/agents" :
       view === "agent" && agentId ? `#/agent/${encodeURIComponent(agentId)}` :
       view === "leaderboard" ? "#/leaderboard" :
@@ -262,6 +265,13 @@ export default function App() {
           </button>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             {AGENTS && (
+              <button onClick={() => { setView("creators"); window.scrollTo(0, 0); }} style={{
+                background: "none", border: "none",
+                color: view === "creators" ? C.jade : C.ash,
+                padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
+              }}>Creators</button>
+            )}
+            {AGENTS && (
               <button onClick={() => { setView("agents"); window.scrollTo(0, 0); }} style={{
                 background: "none", border: "none",
                 color: view === "agents" || view === "agent" ? C.jade : C.ash,
@@ -340,7 +350,9 @@ export default function App() {
             }}>⚒ Forge a token</button>
           </div>
 
-          <Explore tokens={tokens} loading={loading} onOpen={open} onForge={() => setLaunching(true)} kasUsd={kasUsd} />
+          {AGENTS
+            ? <HomeLanes creators={tokens} agents={agentTokens} C={C} onOpen={open} onSeeCreators={() => nav("creators")} onSeeAgents={() => nav("agents")} />
+            : <Explore tokens={tokens} loading={loading} onOpen={open} onForge={() => setLaunching(true)} kasUsd={kasUsd} />}
         </div>
       )}
 
@@ -391,6 +403,13 @@ export default function App() {
       {view === "terms" && <TermsPage onNav={nav} />}
       {view === "privacy" && <PrivacyPage onNav={nav} />}
       {view === "analytics" && <AnalyticsPage onNav={nav} kasUsd={kasUsd} tokens={tokens} />}
+      {AGENTS && view === "creators" && (
+        <div style={{ maxWidth: 1180, margin: "0 auto", padding: "28px 24px" }}>
+          <h1 style={{ margin: "0 0 6px" }}>Creators</h1>
+          <div style={{ color: C.ash, marginBottom: 16 }}>Tokens launched by people.</div>
+          <Explore tokens={tokens} loading={loading} onOpen={open} onForge={() => setLaunching(true)} kasUsd={kasUsd} />
+        </div>
+      )}
       {AGENTS && (view === "agents" || view === "agent") && (
         <AgentsPage agentId={view === "agent" ? agentId : null} tokens={agentTokens} C={C} kasUsd={kasUsd}
           onOpenToken={open} onOpenAgent={openAgent} onBack={() => setView("agents")} />
