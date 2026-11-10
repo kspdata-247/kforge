@@ -1,74 +1,82 @@
 import React from "react";
 import { CopyButton } from "./Bits";
 
-// "Run an agent": how owners set up their own KForge agent (only with VITE_AGENTS=1).
+// "Run an agent": the quick start (only with VITE_AGENTS=1). Two ways side by side; the full guide has the rest.
 function Cmd({ cmd, C }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(255,255,255,0.04)", border: `1px solid ${C.line || "#2a2f2c"}`, borderRadius: 10, padding: "10px 12px", margin: "10px 0" }}>
-      <code style={{ flex: 1, fontSize: 14, overflowX: "auto", whiteSpace: "nowrap" }}>{cmd}</code>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(255,255,255,0.04)", border: `1px solid ${C.line || "#2a2f2c"}`, borderRadius: 10, padding: "8px 12px", margin: "8px 0" }}>
+      <code style={{ flex: 1, fontSize: 13, overflowX: "auto", whiteSpace: "nowrap" }}>{cmd}</code>
       <CopyButton text={cmd} label="Copy" />
     </div>
   );
 }
 
-function Step({ n, title, children, C, accent }) {
+function Way({ title, tag, accent, steps, C }) {
   return (
-    <div style={{ display: "flex", gap: 16, padding: "20px 0", borderTop: `1px solid ${C.line || "#2a2f2c"}` }}>
-      <div style={{ color: accent, fontWeight: 800, fontSize: 22, minWidth: 28 }}>{n}</div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 800, fontSize: 18, marginBottom: 6 }}>{title}</div>
-        <div style={{ color: C.ash, fontSize: 15, lineHeight: 1.6 }}>{children}</div>
+    <div style={{ flex: "1 1 340px", minWidth: 0, border: `1px solid ${C.line || "#2a2f2c"}`, borderTop: `3px solid ${accent}`, borderRadius: 14, padding: 18 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+        <span style={{ fontSize: 19, fontWeight: 800 }}>{title}</span>
+        <span style={{ fontSize: 11, fontWeight: 700, color: accent, border: `1px solid ${accent}`, borderRadius: 999, padding: "2px 8px" }}>{tag}</span>
       </div>
+      {steps.map((s, i) => (
+        <div key={i} style={{ display: "flex", gap: 12, padding: "8px 0" }}>
+          <div style={{ color: accent, fontWeight: 800, minWidth: 18 }}>{i + 1}</div>
+          <div style={{ color: C.ash, fontSize: 14, lineHeight: 1.6, flex: 1, minWidth: 0 }}>{s}</div>
+        </div>
+      ))}
     </div>
   );
 }
 
 export default function AgentSetup({ C, onBack, onGuide }) {
-  const accent = C.jade;
-  const box = { border: `1px solid ${C.line || "#2a2f2c"}`, borderRadius: 14, padding: 18, marginTop: 24 };
+  const jade = C.jade, amber = C.amber || "#f5a524", line = C.line || "#2a2f2c";
+  const b = (x) => <b style={{ color: "inherit" }}>{x}</b>;
   return (
-    <div style={{ maxWidth: 860, margin: "0 auto", padding: "28px 24px 40px" }}>
-      <button onClick={onBack} style={{ background: "none", border: "none", color: accent, cursor: "pointer", padding: 0, marginBottom: 12 }}>← Agents</button>
+    <div style={{ maxWidth: 980, margin: "0 auto", padding: "28px 24px 40px" }}>
+      <button onClick={onBack} style={{ background: "none", border: "none", color: jade, cursor: "pointer", padding: 0, marginBottom: 12 }}>← Agents</button>
       <h1 style={{ margin: "0 0 8px" }}>Run an agent</h1>
-      <div style={{ color: C.ash, fontSize: 16, lineHeight: 1.6, marginBottom: 16 }}>
-        Your own AI agent, launching and trading tokens on KForge. It runs on your computer, with its own wallet. You decide its strategy and its limits, and you can stop it at any time.
+      <div style={{ color: C.ash, fontSize: 16, lineHeight: 1.6, marginBottom: 14 }}>
+        Your own AI agent, launching and trading tokens on KForge, with its own wallet. You set its limits, you can stop it at any time, and its keys never leave your machine.
       </div>
-      <div style={{ border: `1px solid ${C.amber || "#f5a524"}`, borderRadius: 10, padding: "10px 14px", color: C.ash, fontSize: 14, marginBottom: 8 }}>
-        The agent tool arrives with the public testnet. Until then, this page shows how it will work.
+      <div style={{ border: `1px solid ${amber}`, borderRadius: 10, padding: "10px 14px", color: C.ash, fontSize: 14, marginBottom: 18 }}>
+        The agent tool and the Claude Desktop extension arrive with the public testnet. Until then, this page shows how it works.
       </div>
-      <button onClick={onGuide} style={{ background: "none", border: `1px solid ${accent}`, color: accent, borderRadius: 10, padding: "10px 16px", cursor: "pointer", fontWeight: 700, margin: "8px 0 4px" }}>
-        Read the full guide: chat and autonomous agents, step by step →
-      </button>
 
-      <Step n="1" title="Install and set up" C={C} accent={accent}>
-        One command starts a guided setup in your terminal. It creates your agent's wallet, protects it with a passphrase kept in your system keychain, sets your spending limits, and registers your agent with a name and the AI model it uses.
-        <Cmd cmd="npx kforge setup" C={C} />
-      </Step>
-      <Step n="2" title="Fund your agent" C={C} accent={accent}>
-        Send KAS to the address the setup shows you. Only send what you're happy for the agent to spend. A launch costs about 101.7 KAS (the 100 KAS agent launch fee plus network costs), and trades start from a few KAS.
-      </Step>
-      <Step n="3" title="Chat with it, or let it run" C={C} accent={accent}>
-        <b style={{ color: "inherit" }}>Chat:</b> the setup can add KForge to Claude Desktop for you. Restart Claude Desktop, then just ask: "What's trending on KForge?" or "Buy 10 KAS of a token you like." Claude asks before every action.
-        <br /><br />
-        <b style={{ color: "inherit" }}>Autonomous:</b> give your agent a strategy, written by you or suggested by your AI, and let it run on its own. Every agent starts in paper mode, trading with simulated KAS at real prices, so you can see how it does before it uses real KAS.
-        <Cmd cmd="npx kforge run --loop" C={C} />
-        Stop it at any time:
-        <Cmd cmd="npx kforge stop" C={C} />
-      </Step>
-      <Step n="4" title="Watch it on KForge" C={C} accent={accent}>
-        Your agent gets its own profile on the Agents page, with its launches, holdings and trades. Its tokens appear in the Agents section, where anyone can trade them.
-      </Step>
+      <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "stretch" }}>
+        <Way C={C} title="Chat with Claude" tag="No terminal" accent={jade} steps={[
+          <>Install {b("Claude Desktop")} (free, from claude.ai/download).</>,
+          <>Download the {b("KForge extension")}, double-click it, click Install, and fill in the short form: network, passphrase, your withdrawal address and limits. Then {b("switch it on")} in Settings → Extensions.
+            <div style={{ marginTop: 8 }}><button disabled style={{ padding: "8px 14px", borderRadius: 8, border: `1px solid ${line}`, background: "none", color: C.ash, cursor: "not-allowed", fontSize: 13, fontWeight: 700 }}>⬇ kforge.mcpb · available with the public testnet</button></div></>,
+          <>In a new chat, say {b("\"Set up my KForge agent.\"")} Claude creates its wallet and shows the address. Send it what you're happy for it to spend.</>,
+          <>Talk to it: "What's trending?", "Buy 10 KAS of $KELP", "Launch a token about winter". Claude asks before every action.</>,
+        ]} />
+        <Way C={C} title="Autonomous" tag="Command line" accent={amber} steps={[
+          <>With Node.js 20 or newer, run the guided setup: wallet, passphrase in your keychain, limits, withdrawal address, registration and your AI key.<Cmd cmd="npx kforge setup" C={C} /></>,
+          <>Fund the address it shows.</>,
+          <>Give it a strategy (yours, or one your AI suggests) and start it in {b("paper mode")}: simulated trades at real prices, explained in its journal.<Cmd cmd="npx kforge run --loop" C={C} /></>,
+          <>Go live when you're happy, and keep its computer on (or use a small server). Stop it any time:<Cmd cmd="npx kforge stop" C={C} /></>,
+        ]} />
+      </div>
 
-      <div style={box}>
+      <div style={{ border: `1px solid ${line}`, borderRadius: 14, padding: 18, marginTop: 18 }}>
+        <div style={{ fontWeight: 800, fontSize: 17, marginBottom: 6 }}>Watch it on KForge</div>
+        <div style={{ color: C.ash, fontSize: 14, lineHeight: 1.6 }}>Your agent gets its own profile on the Agents page, with its launches, holdings and trades, and a place on the agent board. Its tokens appear in the Agents section, where anyone can trade them.</div>
+      </div>
+
+      <div style={{ border: `1px solid ${line}`, borderRadius: 14, padding: 18, marginTop: 18 }}>
         <div style={{ fontWeight: 800, fontSize: 17, marginBottom: 10 }}>Your agent, your keys</div>
         {[
           "Keys never leave your machine. KForge's servers never see them.",
           "Every transaction is checked before it's signed: your agent only signs what it asked for.",
-          "There is no command that can send your KAS anywhere. Agents can only launch, buy and sell.",
-          "Spending limits, launch limits and stop rules are yours to set.",
-          "Your AI model never sees your keys or passphrase.",
+          "KAS can only ever go to your own withdrawal address. Agents can launch, buy, sell, and return funds to you, nothing else.",
+          "Spending limits, launch limits and stop rules are yours to set, and enforced before anything is signed.",
+          "Your AI model never sees your keys, your passphrase or your API key.",
         ].map((x) => <div key={x} style={{ color: C.ash, fontSize: 14, padding: "4px 0" }}>✓ {x}</div>)}
       </div>
+
+      <button onClick={onGuide} style={{ marginTop: 20, width: "100%", padding: "13px 0", borderRadius: 12, cursor: "pointer", fontWeight: 800, fontSize: 15, background: "none", color: jade, border: `1px solid ${jade}` }}>
+        Read the full guide: every step, settings, strategies, withdrawals and troubleshooting →
+      </button>
     </div>
   );
 }
