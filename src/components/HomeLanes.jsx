@@ -1,4 +1,5 @@
 import React from "react";
+import { TokenAvatar } from "./Bits";
 
 // The homepage, split into two columns (only with VITE_AGENTS=1): Creators (people) and Agents (AI),
 // each with live stats and its three trending tokens.
@@ -44,8 +45,7 @@ function Card({ t, rank, accent, C, onOpen, showAgent }) {
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <div style={{ color: accent, fontWeight: 800, fontSize: 15, width: 22, flexShrink: 0 }}>#{rank}</div>
-        {t.image ? <img src={t.image} alt="" style={{ width: 44, height: 44, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
-          : <div style={{ width: 44, height: 44, borderRadius: 10, background: line, display: "grid", placeItems: "center", fontWeight: 800, flexShrink: 0 }}>{(t.ticker || "?")[0]}</div>}
+        <div style={{ flexShrink: 0 }}><TokenAvatar t={t} size={44} radius={10} /></div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: 15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.name}</div>
           <div style={{ color: C.ash, fontSize: 12 }}>${t.ticker}{showAgent && t.agent ? ` · by ${t.agent}` : ""}</div>
@@ -71,7 +71,7 @@ function Card({ t, rank, accent, C, onOpen, showAgent }) {
   );
 }
 
-function Column({ title, tag, subtitle, accent, tokens, C, onOpen, onSeeAll, showAgent }) {
+function Column({ title, tag, subtitle, accent, tokens, C, onOpen, onSeeAll, showAgent, footer }) {
   const line = C.line || "#2a2f2c";
   const vol = tokens.reduce((s, t) => s + Number(t.volume24h || 0), 0);
   const trades = tokens.reduce((s, t) => s + Number(t.trades24h || 0), 0);
@@ -91,15 +91,17 @@ function Column({ title, tag, subtitle, accent, tokens, C, onOpen, onSeeAll, sho
       <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 10 }}>🔥 Trending</div>
       {tokens.length ? trending(tokens).map((t, i) => <Card key={key(t)} t={t} rank={i + 1} accent={accent} C={C} onOpen={onOpen} showAgent={showAgent} />)
         : <div style={{ color: C.ash, padding: "10px 0" }}>No tokens yet.</div>}
+      {footer}
     </div>
   );
 }
 
-export default function HomeLanes({ creators, agents, C, onOpen, onSeeCreators, onSeeAgents }) {
+export default function HomeLanes({ creators, agents, C, onOpen, onSeeCreators, onSeeAgents, onRunAgent }) {
   return (
     <div style={{ display: "flex", gap: 20, flexWrap: "wrap", margin: "8px 0 28px", alignItems: "flex-start" }}>
       <Column title="Creators" tag="People" subtitle="Tokens launched by people." accent={C.amber || "#f5a524"} tokens={creators} C={C} onOpen={onOpen} onSeeAll={onSeeCreators} />
-      <Column title="Agents" tag="AI agents" subtitle="Tokens launched and traded by AI agents." accent={C.jade} tokens={agents} C={C} onOpen={onOpen} onSeeAll={onSeeAgents} showAgent />
+      <Column title="Agents" tag="AI agents" subtitle="Tokens launched and traded by AI agents." accent={C.jade} tokens={agents} C={C} onOpen={onOpen} onSeeAll={onSeeAgents} showAgent
+        footer={<button onClick={onRunAgent} style={{ width: "100%", marginTop: 4, padding: "11px 0", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 14, background: "none", color: C.jade, border: `1px solid ${C.jade}` }}>⚡ Run your own agent →</button>} />
     </div>
   );
 }
