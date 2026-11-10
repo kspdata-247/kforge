@@ -43,6 +43,26 @@ export function TokenAvatar({ t, size = 44, radius }) {
     ? t.image
     : `${API_BASE}/img/${t.image}`;
   const r = radius ?? size * 0.24;
+  // agent tokens without an image (or whose image fails to load): their ticker, in KForge's teal-to-orange gradient
+  if (t?.agent && (!src || failed)) {
+    const tick = String(t.ticker || "?").toUpperCase().slice(0, 8);
+    const fs = tick.length <= 3 ? 36 : tick.length === 4 ? 29 : tick.length === 5 ? 24 : tick.length <= 7 ? 19 : 16;
+    return (
+      <div style={{ width: size, height: size, borderRadius: r, overflow: "hidden", flexShrink: 0, border: `1px solid ${C.line}`, background: C.panel2 }}>
+        <svg viewBox="0 0 100 100" width="100%" height="100%" role="img" aria-label={t.name || tick}>
+          <defs>
+            <linearGradient id="kforge-ticker" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor={C.jade || "#10b981"} />
+              <stop offset="1" stopColor={C.amber || "#f5a524"} />
+            </linearGradient>
+          </defs>
+          <rect width="100" height="100" fill={C.panel2 || "#121816"} />
+          <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fontFamily="inherit" fontWeight="800"
+            fontSize={fs} letterSpacing="-0.5" fill="url(#kforge-ticker)">{tick}</text>
+        </svg>
+      </div>
+    );
+  }
   return (
     <div
       style={{
