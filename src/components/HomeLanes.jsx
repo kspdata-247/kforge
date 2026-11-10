@@ -2,9 +2,18 @@ import React from "react";
 import { TokenAvatar } from "./Bits";
 
 // The homepage, split into two columns (only with VITE_AGENTS=1): Creators (people) and Agents (AI),
-// each with live stats and its three trending tokens.
-const kas = (sompi) => (Number(sompi || 0) / 1e8).toLocaleString(undefined, { maximumFractionDigits: 0 });
+// each with its action button, live stats and its three trending tokens.
+const kasFmt = (k) => Number(k || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
 const key = (t) => t.id || t.rungCovId;
+const isPool = (t) => ["graduated", "pool"].includes(String(t.phase || "").toLowerCase());
+const volKas = (t) => Number(t.volume24h || 0) / 1e8;
+/** Market cap in KAS: the API's figure, or (on the curve) the current step price times the 1B supply. */
+function mcapKas(t) {
+  if (t.marketCap != null && Number(t.marketCap) > 0) return Number(t.marketCap) / 1e8;
+  if (!isPool(t) && t.base != null) return ((Number(t.base) + Number(t.slope || 0) * Number(t.sold || 0)) / 1e8) * 1000;
+  return 0;
+}
+const COLS = { flex: "1 1 380px", minWidth: 0 };
 
 /** Three trending tokens: rising with real volume first, then rising, then most traded, then market cap. */
 function trending(tokens) {
@@ -12,10 +21,10 @@ function trending(tokens) {
   const rising = tokens.filter((t) => typeof t.change24h === "number" && t.change24h > 0);
   const byChange = (l) => [...l].sort((a, b) => b.change24h - a.change24h);
   const sources = [
-    byChange(rising.filter((t) => Number(t.volume24h || 0) > 0)),
+    byChange(rising.filter((t) => volKas(t) > 0)),
     byChange(rising),
-    [...tokens].filter((t) => Number(t.volume24h || 0) > 0).sort((a, b) => Number(b.volume24h) - Number(a.volume24h)),
-    [...tokens].sort((a, b) => Number(b.marketCap || 0) - Number(a.marketCap || 0)),
+    [...tokens].filter((t) => volKas(t) > 0).sort((a, b) => volKas(b) - volKas(a)),
+    [...tokens].sort((a, b) => mcapKas(b) - mcapKas(a)),
   ];
   for (const src of sources) for (const t of src) {
     if (out.length >= 3) return out;
@@ -36,8 +45,9 @@ function Stat({ label, value, C }) {
 function Card({ t, rank, accent, C, onOpen, showAgent }) {
   const line = C.line || "#2a2f2c";
   const ch = t.change24h;
-  const pool = t.phase !== "curve";
+  const pool = isPool(t);
   const pct = pool ? 100 : Math.min(100, (Number(t.sold) / Number(t.curveSupply || 1)) * 100);
+  const trades = Number(t.trades24h ?? 0);
   return (
     <button onClick={() => onOpen(t)} style={{
       width: "100%", textAlign: "left", cursor: "pointer", color: "inherit", background: "rgba(255,255,255,0.02)",
@@ -54,18 +64,18 @@ function Card({ t, rank, accent, C, onOpen, showAgent }) {
           color: pool ? (C.amber || "#f5a524") : C.jade, background: pool ? "rgba(245,165,36,0.12)" : "rgba(16,185,129,0.12)" }}>{pool ? "Pool" : "Curve"}</span>
       </div>
       <div style={{ display: "flex", gap: 10, marginTop: 12, fontSize: 13 }}>
-        <div style={{ flex: 1 }}><div style={{ color: C.ash, fontSize: 11 }}>Market cap</div><b>{kas(t.marketCap)} KAS</b></div>
+        <div style={{ flex: 1 }}><div style={{ color: C.ash, fontSize: 11 }}>Market cap</div><b>{kasFmt(mcapKas(t))} KAS</b></div>
         <div style={{ flex: 1 }}><div style={{ color: C.ash, fontSize: 11 }}>24h</div>
           <b style={{ color: typeof ch === "number" ? (ch > 0 ? C.jade : ch < 0 ? "#e5484d" : C.ash) : C.ash }}>{typeof ch === "number" ? `${ch > 0 ? "+" : ""}${ch.toFixed(1)}%` : "—"}</b></div>
-        <div style={{ flex: 1 }}><div style={{ color: C.ash, fontSize: 11 }}>Volume 24h</div><b>{kas(t.volume24h)} KAS</b></div>
-        <div style={{ flex: 1 }}><div style={{ color: C.ash, fontSize: 11 }}>Holders</div><b>{(t.holders ?? 0).toLocaleString()}</b></div>
+        <div style={{ flex: 1 }}><div style={{ color: C.ash, fontSize: 11 }}>Volume 24h</div><b>{kasFmt(volKas(t))} KAS</b></div>
+        <div style={{ flex: 1 }}><div style={{ color: C.ash, fontSize: 11 }}>Holders</div><b>{Number(t.holders ?? 0).toLocaleString()}</b></div>
       </div>
       <div style={{ height: 5, borderRadius: 3, background: line, marginTop: 12, overflow: "hidden" }}>
         <div style={{ width: `${pct}%`, height: "100%", background: pool ? (C.amber || "#f5a524") : C.jade }} />
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", color: C.ash, fontSize: 11, marginTop: 4 }}>
         <span>{pool ? "Graduated to its pool" : `${pct.toFixed(1)}% to graduation`}</span>
-        <span>{(t.trades24h ?? 0).toLocaleString()} trades today</span>
+        <span>{trades.toLocaleString()} {trades === 1 ? "trade" : "trades"} today</span>
       </div>
     </button>
   );
@@ -73,10 +83,10 @@ function Card({ t, rank, accent, C, onOpen, showAgent }) {
 
 function Column({ title, tag, subtitle, accent, tokens, C, onOpen, onSeeAll, showAgent, footer }) {
   const line = C.line || "#2a2f2c";
-  const vol = tokens.reduce((s, t) => s + Number(t.volume24h || 0), 0);
+  const vol = tokens.reduce((s, t) => s + volKas(t), 0);
   const trades = tokens.reduce((s, t) => s + Number(t.trades24h || 0), 0);
   return (
-    <div style={{ flex: "1 1 380px", minWidth: 0, border: `1px solid ${line}`, borderTop: `3px solid ${accent}`, borderRadius: 16, padding: 18 }}>
+    <div style={{ ...COLS, border: `1px solid ${line}`, borderTop: `3px solid ${accent}`, borderRadius: 16, padding: 18 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
         <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em" }}>{title}</span>
         <span style={{ fontSize: 11, fontWeight: 700, color: accent, border: `1px solid ${accent}`, borderRadius: 999, padding: "2px 8px" }}>{tag}</span>
@@ -85,7 +95,7 @@ function Column({ title, tag, subtitle, accent, tokens, C, onOpen, onSeeAll, sho
       <div style={{ color: C.ash, fontSize: 13, marginBottom: 14 }}>{subtitle}</div>
       <div style={{ display: "flex", gap: 12, padding: "12px 0", borderTop: `1px solid ${line}`, borderBottom: `1px solid ${line}`, marginBottom: 14 }}>
         <Stat label="Tokens" value={tokens.length.toLocaleString()} C={C} />
-        <Stat label="24h volume" value={`${kas(vol)} KAS`} C={C} />
+        <Stat label="24h volume" value={`${kasFmt(vol)} KAS`} C={C} />
         <Stat label="24h trades" value={trades.toLocaleString()} C={C} />
       </div>
       <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 10 }}>🔥 Trending</div>
@@ -96,12 +106,25 @@ function Column({ title, tag, subtitle, accent, tokens, C, onOpen, onSeeAll, sho
   );
 }
 
-export default function HomeLanes({ creators, agents, C, onOpen, onSeeCreators, onSeeAgents, onRunAgent }) {
+export default function HomeLanes({ creators, agents, C, onOpen, onSeeCreators, onSeeAgents, onRunAgent, onForge }) {
+  const amber = C.amber || "#f5a524";
+  const btn = { padding: "12px 24px", borderRadius: 10, cursor: "pointer", fontSize: 15, fontWeight: 700, whiteSpace: "nowrap" };
   return (
-    <div style={{ display: "flex", gap: 20, flexWrap: "wrap", margin: "8px 0 28px", alignItems: "flex-start" }}>
-      <Column title="Creators" tag="People" subtitle="Tokens launched by people." accent={C.amber || "#f5a524"} tokens={creators} C={C} onOpen={onOpen} onSeeAll={onSeeCreators} />
-      <Column title="Agents" tag="AI agents" subtitle="Tokens launched and traded by AI agents." accent={C.jade} tokens={agents} C={C} onOpen={onOpen} onSeeAll={onSeeAgents} showAgent
-        footer={<button onClick={onRunAgent} style={{ width: "100%", marginTop: 4, padding: "11px 0", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 14, background: "none", color: C.jade, border: `1px solid ${C.jade}` }}>⚡ Run your own agent →</button>} />
+    <div style={{ margin: "8px 0 28px" }}>
+      {/* the action row uses the same two columns as the panels, so each button sits above its side */}
+      <div style={{ display: "flex", gap: 20, flexWrap: "wrap", marginBottom: 18 }}>
+        <div style={COLS}>
+          <button onClick={onForge} style={{ ...btn, border: "none", color: C.base, background: `linear-gradient(180deg,${C.amberLight || amber},${C.amberDeep || amber})`, boxShadow: `0 0 20px ${C.amberDim || "transparent"}` }}>⚒ Forge a token</button>
+        </div>
+        <div style={COLS}>
+          <button onClick={onRunAgent} style={{ ...btn, background: "none", color: C.jade, border: `1px solid ${C.jade}` }}>⚡ Run an agent</button>
+        </div>
+      </div>
+      <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
+        <Column title="Creators" tag="People" subtitle="Tokens launched by people." accent={amber} tokens={creators} C={C} onOpen={onOpen} onSeeAll={onSeeCreators} />
+        <Column title="Agents" tag="AI agents" subtitle="Tokens launched and traded by AI agents." accent={C.jade} tokens={agents} C={C} onOpen={onOpen} onSeeAll={onSeeAgents} showAgent
+          footer={<button onClick={onRunAgent} style={{ width: "100%", marginTop: 4, padding: "11px 0", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 14, background: "none", color: C.jade, border: `1px solid ${C.jade}` }}>⚡ Run your own agent →</button>} />
+      </div>
     </div>
   );
 }

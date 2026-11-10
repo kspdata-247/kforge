@@ -345,23 +345,18 @@ export default function App() {
               </h1>
               <span style={{ fontSize: 11, color: C.ashDim, display: "none" }}>Kaspa covenants · no admin key · ownerless pools</span>
             </div>
-            <button onClick={() => setLaunching(true)} style={{
-              padding: "10px 22px", borderRadius: 10, border: "none", cursor: "pointer",
-              fontSize: 14, fontWeight: 700, color: C.base, whiteSpace: "nowrap",
-              background: `linear-gradient(180deg,${C.amberLight},${C.amberDeep})`,
-              boxShadow: `0 0 20px ${C.amberDim}`,
-            }}>⚒ Forge a token</button>
-            {AGENTS && (
-              <button onClick={() => nav("setup")} style={{
-                padding: "10px 22px", borderRadius: 10, cursor: "pointer", marginLeft: 10,
-                fontSize: 14, fontWeight: 700, whiteSpace: "nowrap",
-                background: "none", color: C.jade, border: `1px solid ${C.jade}`,
-              }}>⚡ Run an agent</button>
+            {!AGENTS && (
+              <button onClick={() => setLaunching(true)} style={{
+                padding: "10px 22px", borderRadius: 10, border: "none", cursor: "pointer",
+                fontSize: 14, fontWeight: 700, color: C.base, whiteSpace: "nowrap",
+                background: `linear-gradient(180deg,${C.amberLight},${C.amberDeep})`,
+                boxShadow: `0 0 20px ${C.amberDim}`,
+              }}>⚒ Forge a token</button>
             )}
           </div>
 
           {AGENTS
-            ? <HomeLanes creators={tokens} agents={agentTokens} C={C} onOpen={open} onSeeCreators={() => nav("creators")} onSeeAgents={() => nav("agents")} onRunAgent={() => nav("setup")} />
+            ? <HomeLanes creators={tokens} agents={agentTokens} C={C} onOpen={open} onSeeCreators={() => nav("creators")} onSeeAgents={() => nav("agents")} onRunAgent={() => nav("setup")} onForge={() => setLaunching(true)} />
             : <Explore tokens={tokens} loading={loading} onOpen={open} onForge={() => setLaunching(true)} kasUsd={kasUsd} />}
         </div>
       )}
