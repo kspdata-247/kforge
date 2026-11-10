@@ -32,23 +32,41 @@ export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0 }
   const [tf, setTf] = useState("24h");
   const [q, setQ] = useState("");
 
-  // Trending = top 3 gainers by 24h change. From 24 hours after launch (5 Nov 2026, 14:00 UTC)
-  // a token also needs 500+ KAS of 24h volume, so one small trade can't put a quiet token on top.
+  // A token's identity: human tokens carry an id, agent tokens only their curve id.
+  const key = (t) => t.id || t.rungCovId;
+  // Fill a row up to 3 from ordered sources, never repeating a token (or one in `skip`).
+  const fillTo3 = (sources, skip = new Set()) => {
+    const out = [], seen = new Set(skip);
+    for (const src of sources) for (const t of src) {
+      if (out.length >= 3) return out;
+      if (!seen.has(key(t))) { out.push(t); seen.add(key(t)); }
+    }
+    return out;
+  };
+  const byMcap = (list) => [...list].sort((a, b) => marketCap(b) - marketCap(a));
+
+  // Top gainers: the real gainers first (positive 24h change, and from 5 Nov 2026 14:00 UTC 500+ KAS
+  // of 24h volume, so one small trade can't put a quiet token on top). On a quiet day the row is
+  // topped up with other rising tokens, then by market cap, so it always shows three.
   const trending = useMemo(() => {
     const guard = Date.now() >= Date.UTC(2026, 10, 5, 14, 0, 0);
-    return [...tokens]
-      .filter((t) => typeof t.change24h === "number" && (!guard || (t.volume24h || 0) >= 500 * 1e8))
-      .sort((a, b) => b.change24h - a.change24h)
-      .slice(0, 3);
+    const byChange = (list) => [...list].sort((a, b) => b.change24h - a.change24h);
+    const rising = tokens.filter((t) => typeof t.change24h === "number" && t.change24h > 0);
+    return fillTo3([
+      byChange(rising.filter((t) => !guard || (t.volume24h || 0) >= 500 * 1e8)),
+      byChange(rising),
+      byMcap(tokens),
+    ]);
   }, [tokens]);
 
-  // Most traded = top 3 by 24h volume, skipping any token already among the top gainers
+  // Most traded: by 24h volume, then all-time volume, then market cap; never repeating a top gainer.
   const mostTraded = useMemo(() => {
-    const shown = new Set(trending.map((t) => t.id));
-    return [...tokens]
-      .filter((t) => (t.volume24h || 0) > 0 && !shown.has(t.id))
-      .sort((a, b) => (b.volume24h || 0) - (a.volume24h || 0))
-      .slice(0, 3);
+    const skip = new Set(trending.map(key));
+    return fillTo3([
+      [...tokens].filter((t) => (t.volume24h || 0) > 0).sort((a, b) => (b.volume24h || 0) - (a.volume24h || 0)),
+      [...tokens].filter((t) => (t.volume || 0) > 0).sort((a, b) => (b.volume || 0) - (a.volume || 0)),
+      byMcap(tokens),
+    ], skip);
   }, [tokens, trending]);
 
   const shown = useMemo(() => {
