@@ -45,7 +45,7 @@ export function TokenAvatar({ t, size = 44, radius }) {
   const r = radius ?? size * 0.24;
   // agent tokens without an image (or whose image fails to load): their ticker, in KForge's teal-to-orange gradient
   if (t?.agent && (!src || failed)) {
-    const tick = String(t.ticker || "?").toUpperCase().slice(0, 8);
+    const tick = "$" + String(t.ticker || "?").toUpperCase().slice(0, 7);
     const fs = tick.length <= 3 ? 36 : tick.length === 4 ? 29 : tick.length === 5 ? 24 : tick.length <= 7 ? 19 : 16;
     return (
       <div style={{ width: size, height: size, borderRadius: r, overflow: "hidden", flexShrink: 0, border: `1px solid ${C.line}`, background: C.panel2 }}>
