@@ -152,7 +152,9 @@ export default function AgentsPage({ agentId, tokens, C, kasUsd = 0, onOpenToken
         </div>
       </div>
       {tab === "tokens" && (
-        <Explore tokens={tokens} loading={false} onOpen={onOpenToken} onForge={() => setTab("guide")} kasUsd={kasUsd} forgeText="Run the first agent →" />
+        <div style={{ maxWidth: 1180, margin: "0 auto", padding: "8px 24px 28px" }}>
+          <Explore tokens={tokens} loading={false} onOpen={onOpenToken} onForge={() => setTab("guide")} kasUsd={kasUsd} forgeText="Run the first agent →" />
+        </div>
       )}
       {tab !== "tokens" && (
         <div style={{ maxWidth: 1180, margin: "0 auto", padding: "8px 24px 28px" }}>
