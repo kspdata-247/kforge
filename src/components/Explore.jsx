@@ -109,7 +109,7 @@ export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0, 
         {list.map((t) => {
           const prog = progress(t);
           return (
-            <button key={t.id} onClick={() => onOpen(t)} style={{
+            <button key={t.id || t.rungCovId} onClick={() => onOpen(t)} style={{
               background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14,
               padding: 16, cursor: "pointer", textAlign: "left", display: "block", width: "100%",
             }}
@@ -265,7 +265,7 @@ function TokenTable({ rows, onOpen, kasUsd, tf = "24h" }) {
             {rows.map((t, i) => {
               const p = progress(t);
               return (
-                <tr key={t.id} onClick={() => onOpen(t)} style={{
+                <tr key={t.id || t.rungCovId} onClick={() => onOpen(t)} style={{
                   cursor: "pointer",
                   borderBottom: i === rows.length - 1 ? "none" : `1px solid ${C.line}`,
                 }}
@@ -331,7 +331,7 @@ function Dual({ kas, usd }) {
   );
 }
 
-function TokenGrid({ rows, onOpen, tf = "24h" }) {
+export function TokenGrid({ rows, onOpen, tf = "24h" }) {
   return (
     <div className="kf-grid" style={{
       display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(320px,1fr))", gap: 14,
@@ -339,7 +339,7 @@ function TokenGrid({ rows, onOpen, tf = "24h" }) {
       {rows.map((t) => {
         const p = progress(t);
         return (
-          <button key={t.id} onClick={() => onOpen(t)} style={{
+          <button key={t.id || t.rungCovId} onClick={() => onOpen(t)} style={{
             background: C.panel, border: `1px solid ${C.line}`, borderRadius: 14,
             padding: 16, cursor: "pointer", textAlign: "left", display: "block", width: "100%",
           }}
