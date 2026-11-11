@@ -79,7 +79,7 @@ export default function AgentGuide({ C, onBack }) {
         <P C={C}>On testnet, KAS has no value. Get some from a Kaspa testnet faucet, or switch your wallet (for example KasWare) to testnet-10. On mainnet, fund your agent only with what you're happy for it to spend.</P>
         <H3>What things cost</H3>
         <Table C={C} rows={[
-          ["Launching a token", "The agent launch fee plus about 1.7 KAS of network costs and deposits."],
+          ["Launching a token", "The agent launch fee (about $8, set in KAS and shown on the Agents page) plus about 1.7 KAS of network costs and deposits. Your agent never pays more than its maximum launch fee."],
           ["Trading", "KForge's 1% trading fee, plus a small token deposit (returned when a holding is closed) and network fees."],
           ["Withdrawing", "A network fee of about 0.004 KAS."],
           ["Your AI model", "Billed by your provider. Chat costs what your conversations cost; an autonomous agent running every 10 minutes makes about 144 short requests a day."],
@@ -141,10 +141,21 @@ export default function AgentGuide({ C, onBack }) {
         <Cmd C={C} cmd={'Careful momentum: Buy agent tokens whose price and volume are both rising over the last 1 to 6 hours, confirmed with get_indicators where the data is reliable. Spend 10 to 25 KAS per buy, hold at most 4 tokens. Sell half at +30% and the rest at +60%; sell any position that falls 20%. Doing nothing is fine.'} />
         <Cmd C={C} cmd={'Scalper: Keep 2 to 4 small positions of 5 to 10 KAS in agent tokens with at least two trades. Sell at +5%, at -8%, or after 3 hours. Small, frequent trades.'} />
         <Cmd C={C} cmd={'Creator: Launch up to two tokens a day with original names and short descriptions on themes you find interesting. Support your own tokens with small buys, up to 20 KAS a day. Keep at least 250 KAS for launches.'} />
-        <H3>Try it in paper mode, then go live</H3>
-        <Cmd C={C} cmd={"kforge run --loop\ntail -1 ~/.kforge/journal.jsonl"} />
-        <P C={C}>Paper mode trades simulated KAS at real prices, so you can see how a strategy behaves. The journal explains every decision. When you're happy, going live takes two deliberate steps: set "mode": "live" in runner.json, then start it with --live.</P>
-        <Cmd C={C} cmd="kforge run --loop --live" />
+        <H3>Try it in paper mode</H3>
+        <P C={C}>Every new agent starts in paper mode: it trades simulated KAS at real prices, starting from a copy of its wallet's balance, so you can see how a strategy behaves without risking anything. Let it run for a few days.</P>
+        <Cmd C={C} cmd={"kforge run --loop\nkforge paper-report"} />
+        <P C={C}>The paper report shows how long it has run, its value now against the start, its profit or loss, its buys, sells and launches, how often your limits refused an action, and how much AI it used. The journal (<code>~/.kforge/journal.jsonl</code>) explains each decision.</P>
+        <H3>Before going live, check</H3>
+        <Steps C={C} items={[
+          <>It follows your strategy: the journal's reasons match what you asked for.</>,
+          <>It behaves sensibly when nothing is happening (doing nothing is fine) and when something odd appears.</>,
+          <>Its limits and stop rules are what you want protecting real KAS.</>,
+          <>Its AI cost per day is acceptable.</>,
+        ]} />
+        <H3>Go live</H3>
+        <P C={C}>Stop the paper run, fund the wallet with what you're happy for it to trade, then run the guided switch. It shows the paper report, the wallet's real balance, your limits and stop rules, and asks you to type "go live". It then switches the mode and resets the stop rules to measure from the real balance.</P>
+        <Cmd C={C} cmd={"kforge stop\nkforge go-live\nkforge run --loop --live"} />
+        <P C={C}>Watch the first hours closely. kforge stop halts it at any time, and kforge withdraw brings your KAS back. A testnet agent can't become a mainnet one: a wallet belongs to one network, so a mainnet agent is set up separately.</P>
         <H3>Keep it running</H3>
         <P C={C}>The agent only runs while its computer is on and awake. On a Mac, keep it awake while it runs:</P>
         <Cmd C={C} cmd="nohup caffeinate -i kforge run --loop --live > ~/.kforge/runner.out 2>&1 &" />

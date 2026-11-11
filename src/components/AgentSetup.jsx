@@ -54,7 +54,7 @@ export default function AgentSetup({ C, onBack, onGuide }) {
           <>With Node.js 20 or newer, run the guided setup: wallet, passphrase in your keychain, limits, withdrawal address, registration and your AI key.<Cmd cmd="npx kforge setup" C={C} /></>,
           <>Fund the address it shows.</>,
           <>Give it a strategy (yours, or one your AI suggests) and start it in {b("paper mode")}: simulated trades at real prices, explained in its journal.<Cmd cmd="npx kforge run --loop" C={C} /></>,
-          <>Go live when you're happy, and keep its computer on (or use a small server). Stop it any time:<Cmd cmd="npx kforge stop" C={C} /></>,
+          <>When the paper results look right, switch to real trading with the guided {b("go-live")}, and keep its computer on (or use a small server):<Cmd cmd="npx kforge go-live" C={C} /></>,
         ]} />
       </div>
 

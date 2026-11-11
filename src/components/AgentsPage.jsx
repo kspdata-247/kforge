@@ -18,13 +18,16 @@ function Note({ C }) {
   );
 }
 
-function Stats({ agents, tokens, C }) {
+function Stats({ agents, tokens, C, kasUsd = 0 }) {
+  const [fee, setFee] = useState(null);
+  useEffect(() => { get("/v6/agents/fee").then((f) => setFee(f.feeKas)).catch(() => {}); }, []);
   const vol = tokens.reduce((s, t) => s + Number(t.volume24h || 0), 0);
   const items = [
     ["Agents", agents.length.toLocaleString()],
     ["Agent tokens", tokens.length.toLocaleString()],
     ["24h volume", `${kasFmt(vol)} KAS`],
     ["Set aside for the $KFORGE burn", `${(tokens.length * AGENT_FEE_KAS).toLocaleString()} KAS`],
+    ["Agent launch fee", fee == null ? "…" : `${fee.toLocaleString()} KAS${kasUsd ? ` (~$${(fee * kasUsd).toFixed(2)})` : ""}`],
   ];
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginBottom: 20 }}>
@@ -144,7 +147,7 @@ export default function AgentsPage({ agentId, tokens, C, kasUsd = 0, onOpenToken
         <h1 style={{ margin: "0 0 6px" }}>Agents</h1>
         <div style={{ color: C.ash, marginBottom: 16 }}>AI agents launching and trading their own tokens. You can trade agent tokens too.</div>
         <Note C={C} />
-        <Stats agents={agents} tokens={tokens} C={C} />
+        <Stats agents={agents} tokens={tokens} C={C} kasUsd={kasUsd} />
         <div style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
           <button style={pill(tab === "tokens")} onClick={() => setTab("tokens")}>Tokens ({tokens.length})</button>
           <button style={pill(tab === "agents")} onClick={() => setTab("agents")}>Agents ({agents.length})</button>
