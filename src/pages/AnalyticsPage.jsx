@@ -171,7 +171,7 @@ export default function AnalyticsPage({ scope = "creators", kasUsd }) {
         </div>
       </Section>
 
-      <Section title="Fees and revenue" note="1% of every trade · 50% protocol · 40% creators · 10% buybacks">
+      <Section title="Fees and revenue" note="1% of every trade · 40% creators · 40% protocol · 10% buybacks · 10% $KFORGE buyback and burn">
         <div style={grid(190)}>
           <Card label="Paid to the protocol"><Kas v={f.paidProtocol} usd={usd} /></Card>
           <Card label="Paid to creators"><Kas v={f.paidCreator} usd={usd} /></Card>

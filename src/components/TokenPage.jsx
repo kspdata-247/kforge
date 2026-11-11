@@ -167,7 +167,7 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
                 <Stat label="Total supply" value={fmtTokens(TOTAL_SUPPLY)} sub="fixed, mint authority dead" />
                 {t.burned > 0 && <Stat label="Burned" value={fmtTokens(t.burned)} sub="1% of every buy" />}
                 {graduated && <Stat label="Pool liquidity" value={`${fmtKas(t.poolKas, 0)} KAS`} sub={`+ ${fmtTokens(t.poolTok)} ${t.ticker}`} />}
-                <Stat label="Trading fee" value="1%" sub="40% creator · 50% protocol · 10% buyback" />
+                <Stat label="Trading fee" value="1%" sub="40% creator · 40% protocol · 10% buyback · 10% $KFORGE burn" />
               </div>
             ) : (
               <TradesTable trades={trades} ticker={t.ticker} />

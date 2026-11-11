@@ -108,8 +108,8 @@ export default function HowPage({ onNav, onLaunch }) {
         <div style={{ marginTop: 18, border: `1px solid ${C.line}`, borderRadius: 12, overflow: "hidden" }}>
           {[["Where", "Fee", "Where it goes"],
             ["Forging", "Free", "KForge charges nothing; your wallet pays the network fee"],
-            ["Curve trades", "1%", "50% protocol · 40% creator · 10% buyback. Also one step in every hundred bought is burned."],
-            ["Pool swaps", "1%", "50% protocol · 40% creator · 10% buyback"],
+            ["Curve trades", "1%", "40% creator · 40% protocol · 10% buyback · 10% $KFORGE buyback and burn. Also one step in every hundred bought is burned."],
+            ["Pool swaps", "1%", "40% creator · 40% protocol · 10% buyback · 10% $KFORGE buyback and burn"],
             ["Network fees", "Yours", "Paid by the wallet that trades, inside the same transaction"]].map((r, i) => (
             <div key={r[0]} style={{ display: "grid", gridTemplateColumns: "1fr .5fr 2.4fr", gap: 12, padding: "12px 16px",
               background: i === 0 ? C.panel : C.base, borderTop: i ? `1px solid ${C.line}` : "none",

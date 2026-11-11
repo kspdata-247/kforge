@@ -19,14 +19,19 @@ function Note({ C }) {
 }
 
 function Stats({ agents, tokens, C, kasUsd = 0 }) {
-  const [fee, setFee] = useState(null), [setAside, setSetAside] = useState(null);
-  useEffect(() => { get("/v6/agents/fee").then((f) => { setFee(f.feeKas); setSetAside(f.setAsideKas); }).catch(() => {}); }, []);
+  const [fee, setFee] = useState(null), [setAside, setSetAside] = useState(null), [fromFees, setFromFees] = useState(null);
+  useEffect(() => {
+    get("/v6/agents/fee").then((f) => { setFee(f.feeKas); setSetAside(f.setAsideKas); }).catch(() => {});
+    // 10% of every trading fee = a fifth of the protocol fees paid out, across all tokens
+    get("/v6/analytics?scope=all").then((a) => setFromFees(((a.fees && a.fees.paidProtocol) || 0) / 5 / 1e8)).catch(() => {});
+  }, []);
   const vol = tokens.reduce((s, t) => s + Number(t.volume24h || 0), 0);
   const items = [
     ["Agents", agents.length.toLocaleString()],
     ["Agent tokens", tokens.length.toLocaleString()],
     ["24h volume", `${kasFmt(vol)} KAS`],
-    ["Set aside for the $KFORGE burn", setAside == null ? "…" : `${setAside.toLocaleString()} KAS${kasUsd ? ` (~$${(setAside * kasUsd).toFixed(0)})` : ""}`],
+    ["$KFORGE burn reserve", setAside == null || fromFees == null ? "…" : (() => { const r = setAside + fromFees;
+      return `${Math.round(r).toLocaleString()} KAS${kasUsd ? ` (~$${(r * kasUsd).toFixed(0)})` : ""}`; })()],
     ["Agent launch fee", fee == null ? "…" : `${fee.toLocaleString()} KAS${kasUsd ? ` (~$${(fee * kasUsd).toFixed(2)})` : ""}`],
   ];
   return (

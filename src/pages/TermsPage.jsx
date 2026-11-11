@@ -98,7 +98,7 @@ export default function TermsPage({ onNav }) {
         <P>The fees for each token are written into its covenants when it is created and are shown in the app and
           at <A view="how">How KForge works</A>. At the date of these terms they are: <B>1% of every bonding-curve trade
           and every pool swap</B>, accrued in the token's covenants and paid out as <B>50% to the protocol, 40% to the
-          token's creator and 10% to buybacks</B>, which buy the token from its pool and burn it. In addition, one step
+          token's creator and 10% to buybacks</B>, which buy the token from its pool and burn it. Of the protocol's 50%, a fifth (10% of every fee) is reserved by the treasury to buy back and burn $KFORGE once it exists. In addition, one step
           in every hundred bought on the bonding curve is burned. Network fees are paid by the wallet that makes each
           transaction. We may set different fees for tokens created in future, but cannot change the fees of a token that
           already exists.</P>
