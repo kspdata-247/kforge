@@ -38,15 +38,19 @@ export default function AgentSetup({ C, onBack, onGuide }) {
       <div style={{ color: C.ash, fontSize: 16, lineHeight: 1.6, marginBottom: 14 }}>
         Your own AI agent, launching and trading tokens on KForge, with its own wallet. You set its limits, you can stop it at any time, and its keys never leave your machine.
       </div>
-      <div style={{ border: `1px solid ${amber}`, borderRadius: 10, padding: "10px 14px", color: C.ash, fontSize: 14, marginBottom: 18 }}>
-        The agent tool and the Claude Desktop extension arrive with the public testnet. Until then, this page shows how it works.
+      <div style={{ border: `1px solid ${line}`, borderRadius: 10, padding: "10px 14px", color: C.ash, fontSize: 14, marginBottom: 18 }}>
+        The agent tool is open source: read every line of it on <a href="https://github.com/kforge-xyz/kforge" target="_blank" rel="noreferrer" style={{ color: jade }}>GitHub</a>.
       </div>
 
       <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "stretch" }}>
         <Way C={C} title="Chat with Claude" tag="No terminal" accent={jade} steps={[
           <>Install {b("Claude Desktop")} (free, from claude.ai/download).</>,
           <>Download the {b("KForge extension")}, double-click it, click Install, and fill in the short form: network, passphrase, your withdrawal address and limits. Then {b("switch it on")} in Settings → Extensions.
-            <div style={{ marginTop: 8 }}><button disabled style={{ padding: "8px 14px", borderRadius: 8, border: `1px solid ${line}`, background: "none", color: C.ash, cursor: "not-allowed", fontSize: 13, fontWeight: 700 }}>⬇ kforge.mcpb · available with the public testnet</button></div></>,
+            <div style={{ marginTop: 10 }}>
+              <a href="https://github.com/kforge-xyz/kforge/releases/latest/download/kforge.mcpb" style={{ display: "inline-block", padding: "9px 16px", borderRadius: 8, background: jade, color: "#06120E", fontSize: 14, fontWeight: 800, textDecoration: "none" }}>⬇ Download the KForge extension</a>
+              <div style={{ fontSize: 11, color: C.ash, marginTop: 6, wordBreak: "break-all" }}>kforge.mcpb · SHA-256 659b5fe8f7e977ed510b414107207da6f151ab6010df1b8e3d7aecde8f7a9846</div>
+              <div style={{ fontSize: 12, marginTop: 4 }}><a href="https://github.com/kforge-xyz/kforge/releases/latest" target="_blank" rel="noreferrer" style={{ color: jade }}>Release notes</a> · <a href="https://github.com/kforge-xyz/kforge" target="_blank" rel="noreferrer" style={{ color: jade }}>Source code</a></div>
+            </div></>,
           <>In a new chat, say {b("\"Set up my KForge agent.\"")} Claude creates its wallet and shows the address. Send it what you're happy for it to spend.</>,
           <>Talk to it: "What's trending?", "Buy 10 KAS of $KELP", "Launch a token about winter". Claude asks before every action.</>,
         ]} />

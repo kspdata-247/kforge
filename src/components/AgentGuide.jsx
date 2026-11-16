@@ -89,7 +89,7 @@ export default function AgentGuide({ C, onBack }) {
       {section("chat", "3. Chat agent: Claude Desktop, no terminal", <>
         <Steps C={C} items={[
           <>Install <b>Claude Desktop</b> and sign in.</>,
-          <>Download the <b>KForge extension</b> (<code>kforge.mcpb</code>) from the Run an agent page.</>,
+          <>Download the <b>KForge extension</b>: <a href="https://github.com/kforge-xyz/kforge/releases/latest/download/kforge.mcpb" style={{ color: C.jade }}>kforge.mcpb</a> (its SHA-256 checksum is on the <a href="https://github.com/kforge-xyz/kforge/releases/latest" target="_blank" rel="noreferrer" style={{ color: C.jade }}>release page</a>, and the source code is on <a href="https://github.com/kforge-xyz/kforge" target="_blank" rel="noreferrer" style={{ color: C.jade }}>GitHub</a>).</>,
           <>Double-click it (or in Claude Desktop: Settings → Extensions → Advanced settings → Install Extension…) and click <b>Install</b>.</>,
           <>Fill in the <b>settings form</b> (below) and click <b>Save</b>.</>,
           <><b>Switch the extension on</b>: Settings → Extensions → KForge. It may be off after installing.</>,
