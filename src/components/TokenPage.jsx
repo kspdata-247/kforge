@@ -194,7 +194,6 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
             </div>
           </div>
           <HoldersPanel tokenId={t.id} ticker={t.ticker} wallet={wallet} />
-          <Comments t={t} wallet={wallet} onConnect={onConnect} />
           <TransactionsPanel tokenId={t.id} ticker={t.ticker} />
         </div>
 
@@ -205,6 +204,7 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
           <CompetitionPanel t={t} wallet={wallet} />
           <ReferralPanel t={t} wallet={wallet} />
           <StatsPanel tokenId={t.id} />
+          <Comments t={t} wallet={wallet} onConnect={onConnect} />
         </div>
       </div>
     </div>

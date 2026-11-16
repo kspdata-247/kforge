@@ -9,7 +9,7 @@ import { getTrades, getHolders } from "../api";
    shown as a zero.
 ============================================================================ */
 
-function Panel({ title, right, children, pad = 16 }) {
+export function Panel({ title, right, children, pad = 16 }) {
   return (
     <div style={{ background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: pad, marginTop: 14 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
