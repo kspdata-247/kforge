@@ -7,6 +7,7 @@ import { TokenAvatar, Stat, CopyButton, PhasePill, ProgressBar, Row, Change } fr
 import TradePanel from "./TradePanel";
 import CompetitionPanel from "./CompetitionPanel";
 import ReferralPanel from "./ReferralPanel";
+import Comments from "./Comments";
 import { StatsPanel, HoldersPanel, TransactionsPanel } from "./SidePanels";
 import { getTrades } from "../api";
 import CompetitionBanner from "./CompetitionBanner";
@@ -193,6 +194,7 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
             </div>
           </div>
           <HoldersPanel tokenId={t.id} ticker={t.ticker} wallet={wallet} />
+          <Comments t={t} wallet={wallet} onConnect={onConnect} />
           <TransactionsPanel tokenId={t.id} ticker={t.ticker} />
         </div>
 
