@@ -7,6 +7,35 @@ import { TokenAvatar } from "./Bits";
 export const KFORGE_LAUNCH_MS = Date.UTC(2026, 11, 1, 14, 0, 0); // 1 December 2026, 14:00 UTC = 9 AM New York
 export const KFORGE_ID = ""; // set after launch
 
+// The KForge logo: four rounded steps, jade rising to an amber top, with a soft glow, on a dark tile.
+export function KforgeLogo({ size = 44 }) {
+  const steps = [[136, 506], [276, 383], [416, 261], [556, 138]];
+  return (
+    <svg width={size} height={size} viewBox="0 0 840 840" role="img" aria-label="KForge" style={{ display: "block", flexShrink: 0 }}>
+      <defs>
+        <linearGradient id="kfJade" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#0EEAB0" />
+          <stop offset="1" stopColor="#00B387" />
+        </linearGradient>
+        <linearGradient id="kfAmber" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#FFC163" />
+          <stop offset="1" stopColor="#FF9F45" />
+        </linearGradient>
+        <filter id="kfGlow" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="12" result="b" />
+          <feFlood floodColor="#00CF9B" floodOpacity="0.55" />
+          <feComposite in2="b" operator="in" result="g" />
+          <feMerge><feMergeNode in="g" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+      </defs>
+      <rect width="840" height="840" rx="190" fill="#0E1513" />
+      {steps.map(([x, y], i) => (
+        <rect key={i} x={x} y={y} width="152" height="152" rx="40" fill={i === 3 ? "url(#kfAmber)" : "url(#kfJade)"} filter="url(#kfGlow)" />
+      ))}
+    </svg>
+  );
+}
+
 function left(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
@@ -23,16 +52,14 @@ export default function KforgeCard({ tokens = [], kasUsd = 0, onOpen }) {
   const box = {
     maxWidth: 1200, margin: "16px auto 4px", padding: "14px 18px", boxSizing: "border-box",
     display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap",
-    background: `linear-gradient(90deg, rgba(0,207,155,0.10), rgba(255,174,79,0.10))`,
+    background: "linear-gradient(90deg, rgba(0,207,155,0.10), rgba(255,174,79,0.10))",
     border: `1px solid ${C.line}`, borderRadius: 16,
   };
   const label = { fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: C.ash };
   return (
     <div style={{ padding: "0 16px" }}>
       <div style={box}>
-        {live ? <TokenAvatar t={t} size={44} /> : (
-          <div style={{ width: 44, height: 44, borderRadius: 12, border: `1px solid ${C.line}`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, color: amber }}>K</div>
-        )}
+        {live && t.image ? <TokenAvatar t={t} size={48} /> : <KforgeLogo size={48} />}
         <div style={{ flex: "1 1 220px", minWidth: 0 }}>
           <div style={{ fontSize: 18, fontWeight: 800, color: C.bone, letterSpacing: "-0.02em" }}>
             $KFORGE <span style={{ fontSize: 12, fontWeight: 700, color: amber, border: `1px solid ${amber}`, borderRadius: 999, padding: "1px 8px", marginLeft: 6, verticalAlign: "middle" }}>Protocol token</span>
