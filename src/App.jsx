@@ -1,3 +1,4 @@
+import KforgeCard from "./components/KforgeCard.jsx";
 import React, { useState, useEffect, useCallback } from "react";
 import { getTokens, hasApi } from "./api";
 import { C, MONO } from "./ui";
@@ -293,6 +294,7 @@ export default function App() {
         </div>
       </nav>
 
+      {["home", "portfolio", "leaderboard", "analytics"].includes(view) && <KforgeCard tokens={tokens} kasUsd={kasUsd} onOpen={open} />}
       {view === "home" && (
         <div style={{ maxWidth: 1180, margin: "0 auto", padding: "0 24px 80px" }}>
           <div style={{ padding: "20px 0 28px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
