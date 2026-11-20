@@ -118,7 +118,7 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
     inFlight.current = true;
     try {
       const { r } = await signed("/v6/consolidate/prepare", { token, owner: wallet }, "/v6/consolidate/submit", "merge");
-      finish(`Merged ${r.merged} holdings into one`, r.txid);
+      finish(r.merged > 1 ? `Merged ${r.merged} holdings into one` : "Your holding is ready to sell on KForge again", r.txid);
     } catch (e) {
       setStatus({ kind: "error", message: "Merge failed", detail: errText(e) });
     } finally { inFlight.current = false; }
@@ -297,6 +297,12 @@ export default function TradePanel({ t, wallet, onConnect, onDone }) {
       )}
 
       <StatusBanner state={status} onDismiss={() => setStatus({ kind: "idle" })} />
+              {status && status.kind === "error" && /merge/i.test(String(status.detail || "")) && (
+                <button onClick={doMerge} style={{ width: "100%", marginTop: 8, padding: "10px 0", borderRadius: 10, border: `1px solid ${C.jade}`,
+                  background: "none", color: C.jade, fontWeight: 800, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
+                  Merge holdings now (one signature)
+                </button>
+              )}
 
       <p style={{ fontSize: 11.5, color: C.ashDim, lineHeight: 1.55, marginTop: 14, marginBottom: 0 }}>
         Your wallet signs each trade; the covenant enforces price, fee and supply on chain. No admin key, no custody.
