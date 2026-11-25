@@ -215,7 +215,7 @@ export default function App() {
   // agent tokens, kept separate from the human list (only with VITE_AGENTS=1)
   useEffect(() => {
     if (!AGENTS) return;
-    const f = () => fetch(`${AGENTS_API}/v6/agents/tokens`).then((r) => r.json()).then(setAgentTokens).catch(() => {});
+    const f = () => fetch(`${AGENTS_API}/v6/agents/tokens`).then((r) => r.json()).then((list) => setAgentTokens(Array.isArray(list) ? list.map(fromApi) : [])).catch(() => {});
     f(); const t = setInterval(f, 15000); return () => clearInterval(t);
   }, []);
 
