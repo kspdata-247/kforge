@@ -5,7 +5,7 @@ import { TokenAvatar, RungLadder } from "./Bits";
 // The KFORGE card, at the top of Home, Portfolio, Leaderboard and Analytics: a countdown to the launch,
 // then the token's live figures once KFORGE_ID is set (its rung covenant id, filled in after launch).
 export const KFORGE_LAUNCH_MS = Date.UTC(2026, 11, 1, 14, 0, 0); // 1 December 2026, 14:00 UTC = 9 AM New York
-export const KFORGE_ID = ""; // set after launch
+export const KFORGE_ID = "37a47b5951081ed72bc5cd8cd6d534e68940388866c3bb638e17aa3c0041f1e0"; // live since 1 December 2026, 14:00 UTC
 
 // The site's own logo (the header's RungLadder), on a dark tile, so every logo on KForge is the same one.
 function LogoTile({ size = 48 }) {
