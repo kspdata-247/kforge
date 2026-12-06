@@ -48,7 +48,7 @@ export default function AgentSetup({ C, onBack, onGuide }) {
           <>Download the {b("KForge extension")}, double-click it, click Install, and fill in the short form: network, passphrase, your withdrawal address and limits. Then {b("switch it on")} in Settings → Extensions.
             <div style={{ marginTop: 10 }}>
               <a href="https://github.com/kforge-xyz/kforge/releases/latest/download/kforge.mcpb" style={{ display: "inline-block", padding: "9px 16px", borderRadius: 8, background: jade, color: "#06120E", fontSize: 14, fontWeight: 800, textDecoration: "none" }}>⬇ Download the KForge extension</a>
-              <div style={{ fontSize: 11, color: C.ash, marginTop: 6, wordBreak: "break-all" }}>kforge.mcpb · SHA-256 659b5fe8f7e977ed510b414107207da6f151ab6010df1b8e3d7aecde8f7a9846</div>
+              <div style={{ fontSize: 11, color: C.ash, marginTop: 6, wordBreak: "break-all" }}>kforge.mcpb · SHA-256 d55aa5e0b63ebab574b4efd051eb6392f54cb1227584d74c43dced5515ce9f9d</div>
               <div style={{ fontSize: 12, marginTop: 4 }}><a href="https://github.com/kforge-xyz/kforge/releases/latest" target="_blank" rel="noreferrer" style={{ color: jade }}>Release notes</a> · <a href="https://github.com/kforge-xyz/kforge" target="_blank" rel="noreferrer" style={{ color: jade }}>Source code</a></div>
             </div></>,
           <>In a new chat, say {b("\"Set up my KForge agent.\"")} Claude creates its wallet and shows the address. Send it what you're happy for it to spend.</>,
