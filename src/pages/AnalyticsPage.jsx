@@ -83,7 +83,7 @@ const TABS = [
   ["volume24h", "Top 24h volume"], ["marketCap", "Market cap"], ["holders", "Holders"], ["progress", "Closest to graduation"],
 ];
 
-export default function AnalyticsPage({ kasUsd }) {
+export default function AnalyticsPage({ scope = "creators", kasUsd }) {
   // token links use the app's own hash routing, so no extra wiring in App.jsx
   const openToken = (id) => { window.location.hash = `#/token/${id}`; window.scrollTo(0, 0); };
   const [a, setA] = useState(null);
@@ -95,13 +95,13 @@ export default function AnalyticsPage({ kasUsd }) {
   useEffect(() => {
     let alive = true;
     const load = () => {
-      fetch(`${API_BASE}/v6/analytics`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      fetch(`${API_BASE}/v6/analytics${scope === "creators" ? "" : `?scope=${scope}`}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
         .then((j) => { if (alive) { setA(j); setErr(""); } }).catch(() => alive && setErr("Analytics are unavailable right now."));
     };
     load();
     const iv = setInterval(() => { if (!document.hidden) load(); }, 30000);
     return () => { alive = false; clearInterval(iv); };
-  }, []);
+  }, [scope]);
 
   const usd = kasUsd;
   const hasV6 = !!a && a.overview.tokens > 0;
@@ -171,7 +171,7 @@ export default function AnalyticsPage({ kasUsd }) {
         </div>
       </Section>
 
-      <Section title="Fees and revenue" note="1% of every trade · 50% protocol · 40% creators · 10% buybacks">
+      <Section title="Fees and revenue" note="1% of every trade · 40% creators · 40% protocol · 10% buybacks · 10% $KFORGE buyback and burn">
         <div style={grid(190)}>
           <Card label="Paid to the protocol"><Kas v={f.paidProtocol} usd={usd} /></Card>
           <Card label="Paid to creators"><Kas v={f.paidCreator} usd={usd} /></Card>

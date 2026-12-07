@@ -282,8 +282,9 @@ export default function LaunchModal({ onClose, wallet, onConnect, apiBase, onLau
           <Row k="Graduation" v={`at 650M sold, ~${import.meta.env.VITE_NETWORK === "mainnet" ? "73,600" : "7,360"} KAS raised`} dim />
           <Row k="Trading fee" v="1% of every trade, on the curve and in the pool" dim />
           <Row k="  ↳ to you" v="40%" dim />
-          <Row k="  ↳ to the protocol" v="50%" dim />
+          <Row k="  ↳ to the protocol" v="40%" dim />
           <Row k="  ↳ buyback" v="10%, buys your token from its pool and burns it" dim />
+          <Row k="  ↳ $KFORGE buyback" v="10%, reserved to buy back and burn $KFORGE" dim />
           <Row k="Burned" v="1 in 100 tokens bought on the curve" dim />
         </div>
 

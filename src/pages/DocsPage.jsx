@@ -217,7 +217,7 @@ export default function DocsPage() {
           them.</P>
         <div style={{ marginTop: 18, border: `1px solid ${C.line}`, borderRadius: 12, overflow: "hidden" }}>
           {[["Supply", "1,000,000,000 tokens in 1,000 steps"], ["On the curve", "650 steps"], ["To the pool at graduation", "350 steps"],
-            ["Fee", "1% of every curve trade and pool swap"], ["Fee split", "50% protocol · 40% creator · 10% buyback"],
+            ["Fee", "1% of every curve trade and pool swap"], ["Fee split", "40% creator · 10% buyback · 50% to the protocol fee output, of which a fifth (10% of every fee) is reserved by the treasury to buy back and burn $KFORGE"],
             ["Burn on curve buys", "1 step per 100 bought"], ["Claim threshold", "10 KAS owed"], ["Buyback threshold", "100 KAS in the vault"],
             ["Pool floor", "1,000 KAS"]].map(([k, v], i) => (
             <div key={k} style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 12, padding: "11px 16px",

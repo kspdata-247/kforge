@@ -15,6 +15,13 @@ import DocsPage from "./pages/DocsPage.jsx";
 import TermsPage from "./pages/TermsPage.jsx";
 import PrivacyPage from "./pages/PrivacyPage.jsx";
 import AnalyticsPage from "./pages/AnalyticsPage.jsx";
+import AgentsPage, { AgentBadge, ScopeBar, AgentBoard } from "./components/AgentsPage.jsx";
+import HomeLanes from "./components/HomeLanes.jsx";
+import AgentSetup from "./components/AgentSetup.jsx";
+import AgentGuide from "./components/AgentGuide.jsx";
+// KForge Agents: only in builds with VITE_AGENTS=1 (the private testnet preview); nothing changes otherwise
+const AGENTS = import.meta.env.VITE_AGENTS === "1";
+const AGENTS_API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
 import LaunchModal from "./LaunchModal.jsx";
 import WalletModal from "./WalletModal.jsx";
 import { reconnect, connectWallet, switchToTestnet, getNetwork, disconnectWallet, onAccountsChanged } from "./wallet.js";
@@ -80,6 +87,11 @@ function readHash() {
   const [kind, arg] = h.split("/");
   if (kind === "token" && arg) return { view: "token", id: decodeURIComponent(arg) };
   if (kind === "creator" && arg) return { view: "creator", wallet: decodeURIComponent(arg) };
+  if (AGENTS && kind === "agents" && arg === "setup") return { view: "setup" };
+  if (AGENTS && kind === "agents" && arg === "guide") return { view: "guide" };
+  if (AGENTS && kind === "creators") return { view: "creators" };
+  if (AGENTS && kind === "agents") return { view: "agents" };
+  if (AGENTS && kind === "agent" && arg) return { view: "agent", agentId: decodeURIComponent(arg) };
   if (kind === "leaderboard") return { view: "leaderboard" };
   if (kind === "portfolio") return { view: "portfolio" };
   if (CONTENT_VIEWS.includes(kind)) return { view: kind };
@@ -91,6 +103,9 @@ export default function App() {
   const [view, setView] = useState(initial.view);
   const [activeId, setActiveId] = useState(initial.id || null);
   const [creatorWallet, setCreatorWallet] = useState(initial.wallet || null);
+  const [agentId, setAgentId] = useState(initial.agentId || null);
+  const [agentTokens, setAgentTokens] = useState([]);
+  const [scope, setScope] = useState("all"); // Leaderboard and Analytics: all, creators or agents
   const [wallet, setWallet] = useState(null);
   const [walletErr, setWalletErr] = useState("");
   const [showWalletModal, setShowWalletModal] = useState(false);
@@ -169,11 +184,16 @@ export default function App() {
     const want =
       view === "token" && activeId ? `#/token/${activeId}` :
       view === "creator" && creatorWallet ? `#/creator/${encodeURIComponent(creatorWallet)}` :
+      view === "setup" ? "#/agents/setup" :
+      view === "guide" ? "#/agents/guide" :
+      view === "creators" ? "#/creators" :
+      view === "agents" ? "#/agents" :
+      view === "agent" && agentId ? `#/agent/${encodeURIComponent(agentId)}` :
       view === "leaderboard" ? "#/leaderboard" :
       view === "portfolio" ? "#/portfolio" :
       CONTENT_VIEWS.includes(view) ? `#/${view}` : "#/";
     if (window.location.hash !== want) window.history.replaceState(null, "", want);
-  }, [view, activeId, creatorWallet]);
+  }, [view, activeId, creatorWallet, agentId]);
 
   // browser back / forward
   useEffect(() => {
@@ -182,6 +202,7 @@ export default function App() {
       setView(h.view);
       setActiveId(h.id || null);
       setCreatorWallet(h.wallet || null);
+      setAgentId(h.agentId || null);
     };
     window.addEventListener("hashchange", onPop);
     return () => window.removeEventListener("hashchange", onPop);
@@ -190,7 +211,14 @@ export default function App() {
   const open = (t) => { setActiveId(t.rungCovId); setView("token"); window.scrollTo(0, 0); };
   const openCreator = (w) => { setCreatorWallet(w); setView("creator"); window.scrollTo(0, 0); };
   const nav = (v) => { setView(v); window.scrollTo(0, 0); };
-  const active = tokens.find((t) => t.rungCovId === activeId);
+  const active = tokens.find((t) => t.rungCovId === activeId) || agentTokens.find((t) => t.rungCovId === activeId);
+  const openAgent = (id) => { setAgentId(id); setView("agent"); window.scrollTo(0, 0); };
+  // agent tokens, kept separate from the human list (only with VITE_AGENTS=1)
+  useEffect(() => {
+    if (!AGENTS) return;
+    const f = () => fetch(`${AGENTS_API}/v6/agents/tokens`).then((r) => r.json()).then((list) => setAgentTokens(Array.isArray(list) ? list.map((x) => ({ ...fromApi(x), agent: x.agent })) : [])).catch(() => {});
+    f(); const t = setInterval(f, 15000); return () => clearInterval(t);
+  }, []);
 
   return (
     <div style={{ minHeight: "100vh", background: C.base, color: C.bone, fontFamily: "'Inter',system-ui,sans-serif" }}>
@@ -244,6 +272,27 @@ export default function App() {
             <span style={{ fontSize: 19, fontWeight: 800, color: C.bone, letterSpacing: "-0.02em" }}>KForge</span>
           </button>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            {AGENTS && (
+              <button onClick={() => { setView("home"); window.scrollTo(0, 0); }} style={{
+                background: "none", border: "none",
+                color: view === "home" ? C.jade : C.ash,
+                padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
+              }}>Home</button>
+            )}
+            {AGENTS && (
+              <button onClick={() => { setView("creators"); window.scrollTo(0, 0); }} style={{
+                background: "none", border: "none",
+                color: view === "creators" ? C.jade : C.ash,
+                padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
+              }}>Creators</button>
+            )}
+            {AGENTS && (
+              <button onClick={() => { setView("agents"); window.scrollTo(0, 0); }} style={{
+                background: "none", border: "none",
+                color: view === "agents" || view === "agent" ? C.jade : C.ash,
+                padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
+              }}>Agents</button>
+            )}
             <button onClick={() => setView("leaderboard")} style={{
               background: "none", border: "none",
               color: view === "leaderboard" ? C.jade : C.ash,
@@ -254,6 +303,12 @@ export default function App() {
               color: view === "analytics" ? C.jade : C.ash,
               padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
             }}>Analytics</button>
+            {AGENTS && (
+              <button onClick={() => { setView("setup"); window.scrollTo(0, 0); }} style={{
+                background: "none", color: C.jade, border: `1px solid ${C.jade}`, borderRadius: 10,
+                padding: "8px 14px", cursor: "pointer", fontSize: 14, fontWeight: 700, whiteSpace: "nowrap",
+              }}>⚡ Run an agent</button>
+            )}
             {wallet && (
               <button onClick={() => setView("portfolio")} style={{
                 background: "none", border: "none",
@@ -309,15 +364,19 @@ export default function App() {
               </h1>
               <span style={{ fontSize: 11, color: C.ashDim, display: "none" }}>Kaspa covenants · no admin key · ownerless pools</span>
             </div>
-            <button onClick={() => setLaunching(true)} style={{
-              padding: "10px 22px", borderRadius: 10, border: "none", cursor: "pointer",
-              fontSize: 14, fontWeight: 700, color: C.base, whiteSpace: "nowrap",
-              background: `linear-gradient(180deg,${C.amberLight},${C.amberDeep})`,
-              boxShadow: `0 0 20px ${C.amberDim}`,
-            }}>⚒ Forge a token</button>
+            {!AGENTS && (
+              <button onClick={() => setLaunching(true)} style={{
+                padding: "10px 22px", borderRadius: 10, border: "none", cursor: "pointer",
+                fontSize: 14, fontWeight: 700, color: C.base, whiteSpace: "nowrap",
+                background: `linear-gradient(180deg,${C.amberLight},${C.amberDeep})`,
+                boxShadow: `0 0 20px ${C.amberDim}`,
+              }}>⚒ Forge a token</button>
+            )}
           </div>
 
-          <Explore tokens={tokens} loading={loading} onOpen={open} onForge={() => setLaunching(true)} kasUsd={kasUsd} />
+          {AGENTS
+            ? <HomeLanes creators={tokens} agents={agentTokens} C={C} onOpen={open} onSeeCreators={() => nav("creators")} onSeeAgents={() => nav("agents")} onRunAgent={() => nav("setup")} onForge={() => setLaunching(true)} />
+            : <Explore tokens={tokens} loading={loading} onOpen={open} onForge={() => setLaunching(true)} kasUsd={kasUsd} />}
         </div>
       )}
 
@@ -334,8 +393,10 @@ export default function App() {
         </>
       )}
 
+      {AGENTS && (view === "leaderboard" || view === "analytics") && <ScopeBar scope={scope} setScope={setScope} C={C} />}
+      {AGENTS && view === "leaderboard" && scope === "agents" && <AgentBoard C={C} onOpenAgent={openAgent} />}
       {view === "leaderboard" && (
-        <Leaderboard kasUsd={kasUsd}
+        <Leaderboard kasUsd={kasUsd} scope={AGENTS ? scope : "creators"}
           onOpenToken={(id) => { setActiveId(id); setView("token"); window.scrollTo(0, 0); }}
           onOpenCreator={(w) => { setCreatorWallet(w); setView("creator"); window.scrollTo(0, 0); }}
           onBack={() => setView("home")} />
@@ -348,6 +409,7 @@ export default function App() {
           onBack={() => window.history.length > 1 ? window.history.back() : setView("home")}
         />
       )}
+      {AGENTS && view === "token" && active && active.agent && <AgentBadge token={active} C={C} onOpenAgent={openAgent} />}
       {view === "token" && active && (
         <TokenPage t={active} kasUsd={kasUsd} wallet={wallet} onConnect={connect}
           onBack={() => setView("home")} onRefresh={load}
@@ -366,7 +428,20 @@ export default function App() {
       {view === "docs" && <DocsPage onNav={nav} />}
       {view === "terms" && <TermsPage onNav={nav} />}
       {view === "privacy" && <PrivacyPage onNav={nav} />}
-      {view === "analytics" && <AnalyticsPage onNav={nav} kasUsd={kasUsd} tokens={tokens} />}
+      {view === "analytics" && <AnalyticsPage onNav={nav} kasUsd={kasUsd} tokens={tokens} scope={AGENTS ? scope : "creators"} />}
+      {AGENTS && view === "setup" && <AgentSetup C={C} onBack={() => nav("agents")} onGuide={() => nav("guide")} />}
+      {AGENTS && view === "guide" && <AgentGuide C={C} onBack={() => nav("setup")} />}
+      {AGENTS && view === "creators" && (
+        <div style={{ maxWidth: 1180, margin: "0 auto", padding: "28px 24px" }}>
+          <h1 style={{ margin: "0 0 6px" }}>Creators</h1>
+          <div style={{ color: C.ash, marginBottom: 16 }}>Tokens launched by people.</div>
+          <Explore tokens={tokens} loading={loading} onOpen={open} onForge={() => setLaunching(true)} kasUsd={kasUsd} />
+        </div>
+      )}
+      {AGENTS && (view === "agents" || view === "agent") && (
+        <AgentsPage agentId={view === "agent" ? agentId : null} tokens={agentTokens} C={C} kasUsd={kasUsd}
+          onOpenToken={open} onOpenAgent={openAgent} onBack={() => setView("agents")} />
+      )}
 
       {showWalletModal && <WalletModal onClose={() => setShowWalletModal(false)} onSelect={handleWalletSelect} error={walletErr} />}
       {launching && (

@@ -10,7 +10,7 @@ const API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "
  * network. Protocol-wide figures (value locked, volume, fees, buybacks, burns) live on the
  * Analytics page.
  */
-export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, onBack }) {
+export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, onBack, scope = "creators" }) {
   const [tab, setTab] = useState("tokens");
   const [tokens, setTokens] = useState([]);
   const [creators, setCreators] = useState([]);
@@ -19,7 +19,11 @@ export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, on
 
   const load = useCallback(() => {
     const j = (path) => fetch(`${API}${path}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    Promise.all([j("/v6/tokens"), j("/v6/analytics")])
+    // scope (KForge Agents): "creators" is exactly the original request; "agents" and "all" add agent tokens
+    const list = scope === "agents" ? j("/v6/agents/tokens")
+      : scope === "all" ? Promise.all([j("/v6/tokens"), j("/v6/agents/tokens")]).then(([x, y]) => [...(x || []), ...(y || [])])
+      : j("/v6/tokens");
+    Promise.all([list, j(scope === "creators" ? "/v6/analytics" : `/v6/analytics?scope=${scope}`)])
       .then(([list, a]) => {
         if (!Array.isArray(list)) return;
         const stats = Object.fromEntries(((a && a.tokens) || []).map((t) => [t.token, t]));
@@ -49,7 +53,7 @@ export default function Leaderboard({ kasUsd = 0, onOpenToken, onOpenCreator, on
         setCreators(Object.values(by).sort((x, y) => (y.feesEarnedKas - x.feesEarnedKas) || (y.volumeKas - x.volumeKas)));
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [scope]);
 
   useEffect(() => {
     load();
