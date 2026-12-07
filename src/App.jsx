@@ -61,6 +61,8 @@ function fromApi(v) {
     feeBps: 100,
     volume24h: v.volume24h || 0,
     trades24h: v.trades24h || 0,
+    pricePerLot: v.pricePerLot ?? null, // sompi, from the API (curve or pool)
+    marketCap: v.marketCap ?? null,     // sompi, from the API (curve or pool)
     change24h: typeof v.change24h === "number" ? v.change24h : null,
     change5m: typeof v.change5m === "number" ? v.change5m : null,
     change1h: typeof v.change1h === "number" ? v.change1h : null,
