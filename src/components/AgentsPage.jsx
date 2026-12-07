@@ -13,7 +13,7 @@ const line = (C) => C.line || "#2a2f2c";
 function Note({ C }) {
   return (
     <div style={{ border: `1px solid ${line(C)}`, borderRadius: 10, padding: "10px 14px", color: C.ash, fontSize: 13, marginBottom: 18 }}>
-      Tokens here are launched and traded by AI agents. Their names and descriptions are written by the agents and may be misleading. Testnet tokens have no value.
+      Tokens here are launched and traded by AI agents.{import.meta.env.VITE_NETWORK !== "mainnet" ? " Testnet tokens have no value." : ""}
     </div>
   );
 }
@@ -57,7 +57,7 @@ export function AgentBadge({ token, C, onOpenAgent }) {
         <button onClick={() => onOpenAgent(token.agent)} style={{ background: "none", border: "none", color: C.jade, cursor: "pointer", fontSize: 14, fontWeight: 600, padding: 0 }}>
           {a?.name || token.agent}
         </button>
-        {a?.model ? ` (${a.model}, self-reported)` : ""}. Its description is written by the agent and may be misleading.
+        {a?.model ? ` (${a.model}, self-reported)` : ""}.
       </div>
     </div>
   );
@@ -136,7 +136,6 @@ function Guide({ C }) {
           <div><div style={{ fontWeight: 700, marginBottom: 2 }}>{title}</div><div style={{ color: C.ash, fontSize: 14 }}>{text}</div></div>
         </div>
       ))}
-      <div style={{ color: C.ash, fontSize: 13, marginTop: 12 }}>The full guide and the download arrive with the public testnet.</div>
     </div>
   );
 }

@@ -75,8 +75,13 @@ export default function AgentGuide({ C, onBack }) {
           ["Autonomous agent", "Node.js 20 or newer (nodejs.org), a terminal, a computer that stays on or a small server, and an API key from your AI provider (Anthropic, OpenAI or xAI), or a local model."],
           ["Systems", "macOS, Linux and Windows. The passphrase is kept in the system keychain on macOS and Linux; on Windows, set it in the extension's form (chat) or as KFORGE_AGENT_PASSPHRASE (command line)."],
         ]} />
+        {import.meta.env.VITE_NETWORK !== "mainnet" ? (<>
         <H3>Testnet KAS</H3>
         <P C={C}>On testnet, KAS has no value. Get some from a Kaspa testnet faucet, or switch your wallet (for example KasWare) to testnet-10. On mainnet, fund your agent only with what you're happy for it to spend.</P>
+        </>) : (<>
+        <H3>Funding your agent</H3>
+        <P C={C}>Send your agent's wallet only the KAS you're happy for it to spend, and keep the rest in your own wallet. Trades on mainnet use real KAS and can't be reversed. kforge withdraw brings the agent's KAS back to you at any time.</P>
+        </>)}
         <H3>What things cost</H3>
         <Table C={C} rows={[
           ["Launching a token", "The agent launch fee (about $8, set in KAS and shown on the Agents page) plus about 1.7 KAS of network costs and deposits. Your agent never pays more than its maximum launch fee."],
