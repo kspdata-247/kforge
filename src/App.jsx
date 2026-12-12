@@ -231,6 +231,16 @@ export default function App() {
         body { margin: 0; }
         table tr { transition: background .12s ease; }
         @media (max-width: 900px) {
+          body { overflow-x: clip; }
+          .kf-nav { margin-bottom: 16px !important; }
+          .kf-nav-row { flex-wrap: wrap; row-gap: 6px; padding: 10px 14px !important; }
+          .kf-nav-items { display: contents !important; }
+          .kf-nav-actions { order: 1; margin-left: auto; gap: 8px !important; }
+          .kf-nav-actions button { padding: 8px 12px !important; font-size: 13px !important; }
+          .kf-nav-links { order: 2; width: 100%; overflow-x: auto; flex-wrap: nowrap; gap: 6px !important;
+            scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 -14px; padding: 0 14px; }
+          .kf-nav-links::-webkit-scrollbar { display: none; }
+          .kf-nav-links > * { flex-shrink: 0; }
           .kf-detail-grid { grid-template-columns: 1fr !important; }
           .kf-hero-strip { grid-template-columns: 1fr !important; }
         }
@@ -258,11 +268,11 @@ export default function App() {
       )}
 
       {/* nav */}
-      <nav style={{
+      <nav className="kf-nav" style={{
         position: "sticky", top: 0, zIndex: 40, background: "rgba(13,19,17,.85)",
         backdropFilter: "blur(12px)", borderBottom: `1px solid ${C.line}`, marginBottom: 32,
       }}>
-        <div style={{
+        <div className="kf-nav-row" style={{
           maxWidth: 1180, margin: "0 auto", padding: "14px 24px",
           display: "flex", alignItems: "center", justifyContent: "space-between",
         }}>
@@ -273,7 +283,8 @@ export default function App() {
             <RungLadder progress={0.66} graduated size={28} />
             <span style={{ fontSize: 19, fontWeight: 800, color: C.bone, letterSpacing: "-0.02em" }}>KForge</span>
           </button>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div className="kf-nav-items" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div className="kf-nav-links" style={{ display: "flex", alignItems: "center", gap: 12 }}>
             {AGENTS && (
               <button onClick={() => { setView("home"); window.scrollTo(0, 0); }} style={{
                 background: "none", border: "none",
@@ -318,6 +329,8 @@ export default function App() {
                 padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
               }}>Portfolio</button>
             )}
+            </div>
+            <div className="kf-nav-actions" style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <button onClick={() => setLaunching(true)} style={{
               background: "none", border: `1px solid ${C.line}`, color: C.bone,
               padding: "9px 16px", borderRadius: 9, cursor: "pointer", fontSize: 14, fontWeight: 600,
@@ -347,6 +360,7 @@ export default function App() {
                 background: `linear-gradient(180deg,${C.jadeLight},${C.jadeDeep})`,
               }}>Connect</button>
             )}
+            </div>
           </div>
         </div>
       </nav>
