@@ -1,3 +1,4 @@
+import ImportedPanel from "./ImportedPanel.jsx";
 import React, { useState, useEffect } from "react";
 import {
   C, MONO, fmtTokens, fmtKas, fmtFull, fmtPricePerToken, spotPricePerToken,
@@ -103,6 +104,7 @@ export default function TokenPage({ t, kasUsd = 0, wallet, onConnect, onBack, on
         </div>
       </div>
 
+      {t.imported && <ImportedPanel t={t} wallet={wallet} onDone={onRefresh} />}
       <CompetitionBanner t={t} />
 
       {/* ---------------------------- main grid ---------------------------- */}
