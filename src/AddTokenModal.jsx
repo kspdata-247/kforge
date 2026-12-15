@@ -31,7 +31,7 @@ export default function AddTokenModal({ wallet, onClose, onDone }) {
         name: f.name.trim(), ticker: f.ticker.trim(), image: f.image.trim(), x: f.x.trim(), tg: f.tg.trim(), web: f.web.trim(),
         desc: "",
       });
-      setBusy(`Confirm in your wallet: ${Number(f.kas)} KAS and your tokens go into the pool, locked until ${new Date(p.unlockTime).toLocaleString()}.`);
+      setBusy(`Confirm in your wallet: ${Number(f.kas)} KAS and your tokens go into the pool, locked forever.`);
       const signedTxJson = await signTransaction(p.tx.txJson, p.tx.inputIndexes);
       setBusy("Creating the pool…");
       const r = await v6Post("/v6/pool7/create/submit", { id: p.id, signedTxJson });
@@ -62,7 +62,7 @@ export default function AddTokenModal({ wallet, onClose, onDone }) {
             <div style={{ fontSize: 13, color: C.ash, lineHeight: 1.7, wordBreak: "break-all" }}>
               Pool: <span style={{ fontFamily: MONO, color: C.bone }}>{done.pool}</span><br />
               Transaction: <span style={{ fontFamily: MONO, color: C.bone }}>{done.txid}</span><br />
-              Liquidity unlocks: <span style={{ color: C.bone }}>{new Date(done.unlock).toLocaleString()}</span>
+              Liquidity: <span style={{ color: C.bone }}>locked forever</span>
             </div>
             <button onClick={onClose} style={{ marginTop: 18, width: "100%", padding: "12px", borderRadius: 10, border: "none", cursor: "pointer",
               fontWeight: 700, fontSize: 14, color: C.base, background: `linear-gradient(180deg,${C.jadeLight},${C.jadeDeep})` }}>Done</button>
@@ -89,12 +89,12 @@ export default function AddTokenModal({ wallet, onClose, onDone }) {
             <input style={input} value={f.web} onChange={set("web")} />
 
             <div style={{ marginTop: 18, border: `1px solid ${C.amber}`, borderRadius: 12, padding: "12px 14px", fontSize: 13, color: C.bone, lineHeight: 1.6 }}>
-              Your KAS and tokens are <b>locked in the pool for 30 days</b>. After that, only this wallet can withdraw them, together with your 40% of trading fees.
+              Your KAS and tokens are <b>locked in the pool forever</b>. Nobody can withdraw them: not you, and not KForge. In return, you earn 40% of every trading fee on this pool, forever.
               The token must be a standard KCC-20 token held in this wallet, in one holding of exactly the amount above. Tokens launched on KForge can't be added.
             </div>
             <label style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 12, fontSize: 13, color: C.bone, cursor: "pointer" }}>
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 3 }} />
-              I understand the liquidity is locked for 30 days.
+              I understand the liquidity is locked forever.
             </label>
 
             {!wallet && <div style={{ marginTop: 12, color: C.amber, fontSize: 13 }}>Connect your wallet first.</div>}
