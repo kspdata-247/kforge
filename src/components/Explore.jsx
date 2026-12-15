@@ -119,7 +119,7 @@ export default function Explore({ tokens, loading, onOpen, onForge, kasUsd = 0, 
                 <TokenAvatar t={t} size={52} />
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: 15, fontWeight: 700, color: C.bone, marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</div>
-                  <div style={{ fontSize: 12, color: C.ash, fontFamily: MONO }}>${t.ticker}</div>
+                  <div style={{ fontSize: 12, color: C.ash, fontFamily: MONO }}>${t.ticker}{t.imported && <span style={{ marginLeft: 6, color: C.amber, fontWeight: 700 }}>Imported</span>}</div>
                 </div>
                 <PhasePill phase={t.phase} sold={t.sold} curveSupply={t.curveSupply} />
               </div>
@@ -279,7 +279,7 @@ function TokenTable({ rows, onOpen, kasUsd, tf = "24h" }) {
                           fontFamily: "inherit", fontSize: 14.5, fontWeight: 700, color: C.bone,
                           overflow: "hidden", textOverflow: "ellipsis", maxWidth: 190,
                         }}>{t.name}</div>
-                        <div style={{ fontSize: 12, color: C.ash, fontFamily: MONO }}>${t.ticker}</div>
+                        <div style={{ fontSize: 12, color: C.ash, fontFamily: MONO }}>${t.ticker}{t.imported && <span style={{ marginLeft: 6, color: C.amber, fontWeight: 700 }}>Imported</span>}</div>
                       </div>
                     </div>
                   </td>
@@ -352,7 +352,7 @@ export function TokenGrid({ rows, onOpen, tf = "24h" }) {
                   fontSize: 15, fontWeight: 700, color: C.bone, marginBottom: 2,
                   overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                 }}>{t.name}</div>
-                <div style={{ fontSize: 12, color: C.ash, fontFamily: MONO }}>${t.ticker}</div>
+                <div style={{ fontSize: 12, color: C.ash, fontFamily: MONO }}>${t.ticker}{t.imported && <span style={{ marginLeft: 6, color: C.amber, fontWeight: 700 }}>Imported</span>}</div>
               </div>
               <PhasePill phase={t.phase} sold={t.sold} curveSupply={t.curveSupply} />
             </div>

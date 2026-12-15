@@ -58,7 +58,7 @@ function Card({ t, rank, accent, C, onOpen, showAgent }) {
         <div style={{ flexShrink: 0 }}><TokenAvatar t={t} size={44} radius={10} /></div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: 15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.name}</div>
-          <div style={{ color: C.ash, fontSize: 12 }}>${t.ticker}{showAgent && t.agent ? ` · by ${t.agent}` : ""}</div>
+          <div style={{ color: C.ash, fontSize: 12 }}>${t.ticker}{t.imported && <span style={{ color: C.amber, fontWeight: 700 }}> · Imported</span>}{showAgent && t.agent ? ` · by ${t.agent}` : ""}</div>
         </div>
         <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 8px", borderRadius: 6, flexShrink: 0,
           color: pool ? (C.amber || "#f5a524") : C.jade, background: pool ? "rgba(245,165,36,0.12)" : "rgba(16,185,129,0.12)" }}>{pool ? "Pool" : "Curve"}</span>
