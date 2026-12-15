@@ -29,6 +29,11 @@ export async function getTokens() {
   if (!BASE) return null; // no API configured -> caller uses mock
   return getJson("/v6/tokens", "tokens");
 }
+/* imported-token pools (pool7); empty where the API doesn't offer them */
+export async function getImported() {
+  if (!BASE) return [];
+  try { const r = await fetch(`${BASE}/v6/pool7`); return r.ok ? r.json() : []; } catch { return []; }
+}
 export async function getToken(id) {
   if (!BASE) return null;
   return getJson(`/v6/tokens/${id}`, "token");
