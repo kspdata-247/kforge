@@ -1,6 +1,6 @@
 import KforgeCard from "./components/KforgeCard.jsx";
 import React, { useState, useEffect, useCallback } from "react";
-import { getTokens, hasApi } from "./api";
+import { getTokens, getImported, hasApi } from "./api";
 import { C, MONO } from "./ui";
 import { RungLadder } from "./components/Bits";
 import Explore from "./components/Explore";
@@ -33,6 +33,24 @@ const CONTENT_VIEWS = ["how", "docs", "terms", "privacy", "analytics"];
    NOTE: sold / curveSupply stay in covenant STEPS here — every component
    converts to real tokens via toTokens() at render time. Raw token amounts
    (pool reserves, burned) are already real tokens and are kept as-is. */
+/* An imported token's pool (pool7) shaped like any other token: opened by its pool id, always in the pool phase. */
+function fromImported(v) {
+  const kas = v.kasReserve || 0, tok = v.tokenReserve || 0;
+  return {
+    id: v.poolCovId, name: v.name || "Unnamed", ticker: v.ticker || "", desc: v.desc || "", image: v.image || "",
+    x: v.x || "", tg: v.tg || "", web: v.web || "", creatorWallet: "",
+    rungCovId: v.poolCovId, tokenCovId: v.tokenCovId || "", launchTxid: v.createTxid,
+    phase: "Graduated", sold: 0, curveSupply: 0,
+    poolReserveRaw: tok, accumulated: 0, poolKas: kas, poolTok: tok, burned: 0,
+    base: 0, slope: 0, feeBps: 100, volume24h: 0, trades24h: 0,
+    pricePerLot: tok > 0 ? Math.floor((kas * 1_000_000) / tok) : null, marketCap: null,
+    change24h: null, change5m: null, change1h: null, change6h: null, holders: 0, initialBuy: null,
+    feesOwed: v.feesOwed || 0, vaultOwed: v.vaultOwed || 0,
+    fairLaunchWindowStart: 0, fairLaunchWindowEnd: 0, fairLaunchLots: 0, fairLaunchWalletCap: 0, fairLaunchDistributed: false,
+    imported: true, unlockTime: v.unlockTime || 0, owner: v.owner || "", closed: !!v.closed,
+  };
+}
+
 function fromApi(v) {
   const pool = v.pool || null;
   const phase = pool ? "Graduated" : (v.sold >= v.curveSupply ? "Terminal" : "OnCurve");
@@ -129,8 +147,12 @@ export default function App() {
 
   const load = useCallback(() => {
     if (!hasApi()) { setLoading(false); return Promise.resolve(); }
-    return getTokens()
-      .then((rows) => { if (Array.isArray(rows)) setTokens(rows.map(fromApi)); })
+    return Promise.all([getTokens(), getImported()])
+      .then(([rows, imp]) => {
+        if (!Array.isArray(rows)) return;
+        const imported = Array.isArray(imp) ? imp.filter((x) => !x.closed).map(fromImported) : [];
+        setTokens([...rows.map(fromApi), ...imported]);
+      })
       .catch((e) => console.warn("tokens fetch failed:", e))
       .finally(() => setLoading(false));
   }, []);
