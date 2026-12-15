@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import AddTokenModal from "./AddTokenModal.jsx";
 import { getTokens, getImported, hasApi } from "./api";
 import { C, MONO } from "./ui";
 import { RungLadder } from "./components/Bits";
@@ -20,6 +21,8 @@ import AgentSetup from "./components/AgentSetup.jsx";
 import AgentGuide from "./components/AgentGuide.jsx";
 // KForge Agents: only in builds with VITE_AGENTS=1 (the private testnet preview); nothing changes otherwise
 const AGENTS = import.meta.env.VITE_AGENTS === "1";
+// Imported-token pools (pool7): the "Add token" form, testnet only for now
+const IMPORTS = import.meta.env.VITE_NETWORK !== "mainnet";
 const AGENTS_API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
 import LaunchModal from "./LaunchModal.jsx";
 import WalletModal from "./WalletModal.jsx";
@@ -128,6 +131,7 @@ export default function App() {
   const [wallet, setWallet] = useState(null);
   const [walletErr, setWalletErr] = useState("");
   const [showWalletModal, setShowWalletModal] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [tokens, setTokens] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -350,6 +354,12 @@ export default function App() {
                 padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600,
               }}>Portfolio</button>
             )}
+            {IMPORTS && (
+              <button onClick={() => setAdding(true)} style={{
+                background: "none", border: "none", color: C.ash,
+                padding: "9px 6px", cursor: "pointer", fontSize: 14, fontWeight: 600, whiteSpace: "nowrap",
+              }}>Add token</button>
+            )}
             </div>
             <div className="kf-nav-actions" style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <button onClick={() => setLaunching(true)} style={{
@@ -480,6 +490,7 @@ export default function App() {
       )}
 
       {showWalletModal && <WalletModal onClose={() => setShowWalletModal(false)} onSelect={handleWalletSelect} error={walletErr} />}
+      {adding && <AddTokenModal wallet={wallet} onClose={() => setAdding(false)} onDone={() => load()} />}
       {launching && (
         <LaunchModal
           onClose={() => setLaunching(false)}
