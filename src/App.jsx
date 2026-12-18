@@ -23,7 +23,7 @@ import AgentGuide from "./components/AgentGuide.jsx";
 // KForge Agents: only in builds with VITE_AGENTS=1 (the private testnet preview); nothing changes otherwise
 const AGENTS = import.meta.env.VITE_AGENTS === "1";
 // Imported-token pools (pool7): the "Add token" form, testnet only for now
-const IMPORTS = import.meta.env.VITE_NETWORK !== "mainnet";
+const IMPORTS = true;
 const AGENTS_API = import.meta.env.VITE_API_BASE || (import.meta.env.VITE_NETWORK === "mainnet" ? "https://api.kforge.xyz" : "https://api-test.kforge.xyz");
 import LaunchModal from "./LaunchModal.jsx";
 import WalletModal from "./WalletModal.jsx";
